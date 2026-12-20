@@ -1,0 +1,4078 @@
+CROSTEP: documentación absoluta del
+proyecto
+Dec 12, 2026 · Lexy
+1. Visión, propósito y principios del producto
+CROSTEP es una aplicación móvil, ligera y sin costo de operación, para registrar, visualizar
+en 3D, proteger, exportar y vender patrones de crochet, con el teléfono como herramienta
+principal de trabajo.
+1.1 Declaración de visión
+Que cualquier persona que teje pueda crear un patrón completo desde el celular (piezas,
+colores, hilos, accesorios, pasos y fotografías), verlo armado en 3D antes de tejerlo,
+guardarlo en un archivo propio y seguro, y publicarlo en PDF profesional o en una tienda,
+sin pagar suscripciones ni depender de un servidor.
+1.2 Problema que resuelve
+Los patrones se escriben a mano, en notas del teléfono o en documentos de texto sin
+estructura. Contar puntos por vuelta a mano produce errores frecuentes.
+No existe una forma cómoda de ver cómo quedará una pieza o cómo se unen varias
+piezas antes de tejerlas.
+Exportar un patrón vendible (PDF con autoría, paleta de hilos, materiales, medidas y
+fotos) exige programas de diseño ajenos al tejido.
+Los archivos que se comparten (JSON, PDF, capturas) no se pueden proteger, firmar
+ni verificar.
+Las herramientas completas suelen requerir suscripción o conexión permanente.
+1.3 Propuesta de valor
+Pilar Qué ofrece Por qué importa
+Registro cómodo Captura de vueltas con botones
+grandes, símbolos, repeticiones y
+sugerencias lógicas
+Se teje y se anota con una mano
+1 / 101
+
+1.4 Principios de diseño y de ingeniería
+1. Primero el teléfono. Cada pantalla se diseña a 360 px de ancho y se opera con el
+pulgar. La tableta y la computadora son adaptaciones posteriores.
+2. Local primero (local-first). Todo funciona sin internet. La red solo se usa para publicar,
+iniciar sesión en tiendas o comprobar actualizaciones, y siempre es opcional.
+3. Los datos son del usuario. No hay cuenta obligatoria, ni telemetría por defecto, ni
+almacenamiento ajeno. Todo se puede exportar e importar.
+4. Seguro por defecto. Todo archivo que entra se trata como hostil hasta que pasa
+validación estricta. No se ejecuta nada que venga de un archivo.
+5. Ligero. Instalador menor a 25 MB, arranque en frío menor a 2 s en un teléfono de gama
+media, y modelos 3D generados por reglas en lugar de mallas pesadas.
+6. Un solo modelo de verdad. Un patrón se describe una sola vez (modelo de datos de la
+sección 7) y de él se derivan texto, símbolos, 3D, PDF y archivo.
+7. Costo cero sostenible. Cada decisión técnica se evalúa contra la restricción de no
+pagar hosting, nube ni licencias.
+Pilar Qué ofrece Por qué importa
+Todas las piezas Piezas ilimitadas con cantidad,
+color inicial y tipo de trabajo
+(espiral, vueltas cerradas, hileras,
+motivos)
+Un proyecto real tiene cabeza,
+cuerpo, orejas, accesorios
+Simulación 3D Visor con rotación, escala y
+cambio de hilo o color en vivo
+Se detectan errores de forma
+antes de tejer
+Ensamble Unión de piezas por puntos de
+anclaje, con ojos de seguridad,
+botones y accesorios
+El patrón explica también cómo se
+arma
+Archivo propio Formato .crostep cifrado, firmado
+y validado
+Seguridad real, no solo un JSON
+PDF profesional Editor de plantillas con portada,
+autoría, paleta, materiales y fotos
+Listo para compartir o vender
+Comercialización Paquete de venta, licencias,
+sesión guardada en tiendas y
+opción gratuita
+Monetizar sin intermediarios
+obligatorios
+Costo cero Sin servidor propio, sin nube de
+pago, sin suscripciones
+Viable para un desarrollador
+independiente
+2 / 101
+
+8. Honestidad técnica. Lo que no se puede garantizar (por ejemplo, impedir copias de un
+patrón vendido) se documenta como límite, no se promete.
+1.5 Lo que CROSTEP no pretende ser
+No es una red social ni un marketplace propio con pagos. La venta ocurre en
+plataformas de terceros o por enlaces del propio autor.
+No es un simulador físico de tela. El 3D es una representación fiel en proporciones y
+conteo de puntos, no una simulación de física.
+No sustituye el criterio de quien teje: las sugerencias son ayudas y siempre se pueden
+ignorar.
+No almacena contraseñas de tiendas. Se usan sesiones autorizadas (sección 12).
+1.6 Indicadores de éxito
+1.7 Nombre, identidad y alcance de esta documentación
+El nombre del producto es CROSTEP (en el prototipo aparece como “Crostep, Diseñador
+de Patrones”) y se conserva. Esta documentación es la fuente única de verdad para
+construirlo: define qué hacer, con qué herramientas, en qué orden y con qué criterios de
+aceptación. No contiene código; contiene especificaciones que pueden entregarse a un
+asistente de programación o a un equipo.
+Indicador Meta v1.0
+Tiempo para registrar un patrón de amigurumi
+de 15 vueltas
+Menos de 5 minutos
+Tamaño del instaladorAndroid Menos de 25 MB
+Arranque en frío (teléfono de gama media, 4
+GB de RAM)
+Menos de 2 s
+Cuadros por segundo en el visor 3D con una
+pieza de 2 000 puntos
+30 o más
+Apertura de un archivo .crostep de 5 MB Menos de 1.5 s
+Fallos al importar archivos hostiles del banco
+de pruebas
+0 ejecuciones de código, 0 cierres
+inesperados
+Costo mensual de operación 0 USD
+3 / 101
+
+2. Análisis del prototipo, alcance, usuarios y casos de uso
+El prototipo entregado (CROSTEP.zip) es una página web de un solo archivo HTML, una
+hoja de estilos y un script de unas 1 550 líneas; demuestra bien el núcleo del registro, pero
+concentra todo en una pantalla con scroll y guarda datos como JSON sin protección.
+2.1 Qué contiene el prototipo
+Elemento Qué hace hoy Se conserva como
+Catálogo de 13 puntos
+con símbolo SVG
+Anillo mágico, punto bajo,
+aumento, disminución, cadena,
+punto deslizado, medio alto,
+alto, alto doble, alto triple,
+picot, abanico, popcorn; cada
+uno con factor de puntos
+(aumento = 2, abanico = 3)
+Catálogo base ampliado
+(sección 6.3)
+Modelo multinivel Proyecto, piezas, vueltas,
+instrucciones y grupos de
+repetición anidados
+Modelo de datos v3 (sección
+7)
+Piezas con pestañas Varias piezas, nombre, cantidad
+(x N) y color inicial
+Pestaña Piezas del editor
+Registro rápido Selector de punto, cantidad,
+repeticiones, encadenar
+puntos, nota de vuelta
+Pantalla Registro
+Sugerencia lógica Propone la siguiente vuelta:
+anillo de 6, 6 aumentos,
+progresión (k pb, 1 aum) x 6,
+vuelta recta, disminuciones
+Asistente de patrones
+(sección 6.5)
+Paleta de hilos Lista de hilos con nombre y
+color hexadecimal
+Biblioteca de hilos (sección
+6.7)
+Autoría Título, autor, fecha, ganchillo
+sugerido, notas
+Ficha de autoría firmada
+(sección 8)
+Vista previa y texto
+clásico
+Lista editable de vueltas y
+versión textual
+Vista Registro y Vista Texto
+Persistencia localStorage con una sola llave IndexedDB (sección 14)
+4 / 101
+
+2.2 Hallazgos que orientan el rediseño
+1. Una sola pantalla larga. Tarjetas apiladas obligan a desplazarse entre registro y vista
+previa. En el teléfono, el teclado tapa la vista previa. Se resuelve con navegación por
+pestañas y un editor de dos zonas (sección 5).
+2. Botones de exportación al pie de la página. La exportación, la importación y la autoría
+están dispersas entre cabecera y pie. Se agrupan en una pestaña Publicar.
+3. Riesgo de inyección al importar. El prototipo toma nombres y colores del JSON
+importado y los inserta como HTML en la interfaz (usa innerHTML en 17 puntos). Un
+archivo manipulado podría inyectar código en la página. La nueva arquitectura prohíbe
+esta práctica (sección 9).
+4. Validación mínima del archivo importado. Solo se comprueba la forma general; no hay
+límites de tamaño, de profundidad ni de rangos, ni integridad ni firma.
+5. Dependencia de un CDN. El PDF depende de una librería externa en línea. La app final
+debe funcionar sin conexión, con todas las dependencias empaquetadas.
+6. Sin límite de espacio ni versionado. Un solo proyecto activo; no hay biblioteca,
+historial, duplicado ni papelera.
+7. Conteo de puntos sólido. El cálculo con factores y grupos de repetición es correcto y
+se conserva como núcleo del motor.
+8. Sugerencias limitadas. Cubre el amigurumi esférico básico; el nuevo asistente debe
+cubrir cilindros, conos, discos, óvalos, hileras planas y motivos.
+2.3 Usuarios objetivo (personas)
+Elemento Qué hace hoy Se conserva como
+Exportar e importar JSON global (v2, con migración
+desde v1)
+Archivo .crostep, con
+importador heredado de
+JSON
+PDF clásico jsPDF desde un CDN, alcance
+completo o por pieza, foto
+temporal
+Motor PDF con plantillas
+(sección 11)
+Persona Necesidad principal Funciones clave
+Tejedora aficionada Anotar lo que inventa para
+no perderlo
+Registro rápido, contador,
+recuperación de proyectos
+Diseñadora de
+amigurumis
+Crear, probar en 3D y
+vender patrones
+3D, ensamble, PDF con
+plantilla, paquete de venta
+5 / 101
+
+2.4 Casos de uso principales
+1. Crear un proyecto nuevo con título, autor, hilo y paleta.
+2. Añadir piezas y registrar sus vueltas con ayuda de sugerencias.
+3. Ver la pieza en 3D, cambiar hilo y color, y corregir errores de conteo.
+4. Armar el modelo: unir piezas, colocar ojos de seguridad, botones y accesorios.
+5. Calcular materiales: metros de hilo por color, centímetros de listón, relleno,
+pegamento, silicón.
+6. Diseñar el PDF con una plantilla y exportarlo.
+7. Guardar el proyecto como archivo .crostep, cifrado o abierto, y firmarlo.
+8. Importar un .crostep de otra persona con verificación de integridad y firma.
+9. Preparar un paquete de venta y publicarlo en una tienda, o marcarlo como gratuito.
+10. Tejer siguiendo un patrón con el modo Tejiendo (contador, avance, temporizador).
+2.5 Alcance por versión
+Persona Necesidad principal Funciones clave
+Tejedor que sigue un
+patrón
+Seguir vuelta por vuelta sin
+perder la cuenta
+Modo Tejiendo, contador,
+marcadores, pantalla activa
+Emprendedora con tienda Publicar en Etsy u otras
+tiendas con orden
+Sesiones de tienda, plantillas
+de listado, licencias
+Docente o club de tejido Compartir patrones
+gratuitos
+Exportación gratuita, licencias
+abiertas, firma de autoría
+Persona con baja visión o
+poca destreza
+Usar la app cómodamente Texto grande, contraste alto,
+control por voz, botones
+amplios
+Capacidad v1.0 (MVP
+vendible)
+v1.5 v2.0
+Registro por vueltas, piezas,
+paleta, autoría
+Sí Sí Sí
+Hileras planas y motivos básicos Sí Sí Sí
+Visor 3D de piezas redondas Sí Sí Sí
+Visor 3D de piezas planas y
+mixtas
+Parcial Sí Sí
+6 / 101
+
+2.6 Supuestos y restricciones
+El desarrollador trabaja solo, sin presupuesto: se priorizan herramientas gratuitas y de
+código abierto.
+El primer destino es Android; iOS se cubre con la versión web instalable (PWA),
+porque publicar en la tienda de Apple exige una cuota anual.
+No existe servidor propio; cualquier función que parezca necesitarlo se resuelve en el
+dispositivo, con archivos o con servicios gratuitos de terceros.
+Las políticas y precios de plataformas externas cambian; cada integración debe
+verificarse en su documentación oficial antes de implementarse.
+3. Arquitectura general y stack tecnológico recomendado
+La recomendación es una aplicación web móvil escrita en TypeScript con Svelte y Vite,
+empaquetada como APK con Capacitor y publicada también como PWA instalable; todo
+corre en el dispositivo, sin servidor propio, con Three.js para el 3D y criptografía estándar
+para el formato .crostep.
+Capacidad v1.0 (MVP
+vendible)
+v1.5 v2.0
+Ensamble con anclajes y
+accesorios
+Básico Completo Completo
+Formato .crostep abierto firmado
+y cifrado con contraseña
+Sí Sí Sí
+PDF con plantillas y editor visual 3 plantillas 8 plantillas y
+editor
+Plantillas
+compartibles
+Cálculo de materiales Sí Sí Sí
+Sesiones de tienda por OAuth No Etsy y Ravelry Más tiendas
+Esquemas de símbolos (charts) Lectura Edición Edición y PDF
+Tunecino, tapiz, filet, C2C No Parcial Sí
+Idiomas Español, inglés Portugués,
+francés
+Comunidad
+7 / 101
+
+3.1 Decisión de plataforma
+Capacitor conserva la ventaja de la web (actualizaciones inmediatas de la PWA, código
+único) y añade acceso nativo a archivos, compartir, almacenamiento seguro y navegador
+del sistema.
+3.2 Capas de la arquitectura
+La regla de dependencias es hacia adentro: la interfaz conoce los servicios, los servicios
+conocen el dominio, y el dominio no conoce nada externo.
+Opción Ventajas Desventajas Decisión
+Web + Capacitor
+(TypeScript)
+Un solo código para
+Android, iOS (PWA) y
+escritorio; Three.js,
+pdf-lib y criptografía
+disponibles; APK
+pequeño; despliegue
+gratuito
+El rendimiento
+depende del WebView
+del sistema
+Elegida
+Flutter (Dart) Interfaz fluida, buen
+rendimiento
+3D inmaduro,
+ecosistema PDF y
+cripto menor, curva
+nueva
+Descartada
+React Native Interfaz nativa 3D y PDF requieren
+puentes nativos;
+mayor complejidad
+Descartada
+Kotlin nativo Máximo rendimiento
+y seguridad de
+plataforma
+Solo Android; todo el
+3D y PDF desde cero
+Descartada
+Godot 4 Excelente 3D; ya hay
+experiencia con él
+Formularios, teclado,
+texto largo, PDF y
+accesibilidad son
+débiles; APK más
+pesado
+Descartada para la
+app; útil solo si se
+hiciera un visor
+aparte
+Capa Responsabilidad Reglas
+Interfaz (UI) Pantallas, pestañas, componentes,
+temas, accesibilidad
+Sin lógica de negocio; nunca
+inserta HTML crudo
+8 / 101
+
+3.3 Pila tecnológica completa
+Capa Responsabilidad Reglas
+Servicios de
+aplicación
+Casos de uso: crear proyecto,
+registrar vuelta, exportar,
+importar, publicar
+Orquestan; no calculan ni validan
+reglas del dominio
+Dominio (núcleo) Modelo de patrón, catálogo de
+puntos, conteo, reglas,
+sugerencias, cálculo de materiales
+TypeScript puro, sin DOM, sin red,
+100 % probado
+Formato Lectura y escritura de .crostep,
+migraciones, validación de
+esquema
+Corre en un Web Worker; trata
+todo como hostil
+Cripto Derivación de claves, cifrado,
+firma, verificación, generación de
+números aleatorios
+Solo bibliotecas auditadas; sin
+criptografía propia
+Render 3D Genera mallas a partir del dominio
+y las dibuja
+Solo lee el modelo; nunca lo
+modifica directamente
+Motor PDF Compone páginas desde una
+plantilla y el modelo
+Corre en Web Worker; sin acceso
+a red
+Adaptadores IndexedDB, sistema de archivos,
+compartir, navegador,
+almacenamiento seguro, OAuth
+Intercambiables por interfaz
+Área Tecnología Licencia Motivo
+Lenguaje TypeScript en modo
+estricto
+Apache2.0Tipos que evitan errores en
+un modelo de datos grande
+Interfaz Svelte 5 MIT Paquete pequeño, buen
+rendimiento en móvil
+Empaquetado Vite MIT Arranque rápido, división
+de código, soporte de
+workers
+App nativa Capacitor MIT APK desde el mismo
+código web
+3D Three.js (importaciones
+por módulo)
+MIT Estándar, instancias,
+WebGL 2
+9 / 101
+
+Las versiones exactas se fijan al iniciar el proyecto, tomando la versión estable vigente de
+cada herramienta y bloque de dependencias con archivo de bloqueo (lockfile).
+Área Tecnología Licencia Motivo
+Almacenamiento IndexedDB con Dexie Apache2.0Esquema versionado,
+consultas, mucho más
+espacio que localStorage
+Serialización
+binaria
+CBOR determinista
+(biblioteca cborg)
+Apache2.0Binario, compacto y
+canónico para firmar
+Compresión fflate con límites de salida MIT Pequeña, en flujo,
+controlable contra bombas
+de descompresión
+Cifrado AES-256-GCM con Web
+Crypto
+Nativo Acelerado por hardware;
+algoritmo aprobado por
+NIST
+Derivación de
+clave
+Argon2id con hash-wasm MIT Recomendado por OWASP
+para contraseñas
+Firma Ed25519 con la biblioteca
+noble-curves
+MIT Auditada, pequeña, sin
+dependencias
+Validación de
+esquemas
+Valibot más invariantes
+propias
+MIT Pequeña y tipada
+PDF pdf-lib con fontkit MIT Control de fuentes,
+imágenes y metadatos sin
+conexión
+Iconos y símbolos SVG propio de CROSTEP Propia Los símbolos de puntos
+son parte de la identidad
+Fuentes Fuentes con licencia OFL,
+subconjuntos WOFF2
+OFL Ligeras y legibles
+Pruebas Vitest, Playwright, fastcheckMIT Unitarias, de interfaz y
+basadas en propiedades
+Calidad ESLint con reglas de
+seguridad, Prettier,
+Semgrep, Gitleaks
+Varias Detección temprana de
+fallos
+Integración
+continua
+GitHub Actions
+(repositorio público)
+Gratis Compilación, pruebas y
+APK firmado
+10 / 101
+
+3.4 Estructura del repositorio
+3.5 Hilos de ejecución
+Hilo principal: solo interfaz y dibujo 3D.
+Worker de formato: descomprime, descifra, valida y migra archivos; si falla, el hilo
+principal no se bloquea.
+Worker de PDF: compone documentos grandes sin congelar la pantalla.
+Worker de cálculo: recalcula conteos, materiales y mallas pesadas al editar piezas
+grandes.
+Los workers reciben copias de datos (no referencias) y no tienen acceso al DOM ni a
+la red.
+Carpeta Contenido
+src/core Dominio puro: puntos, vueltas, piezas, conteo,
+sugerencias, materiales
+src/format Contenedor .crostep, esquemas, migraciones,
+validadores
+src/crypto Cifrado, firma, derivación de claves
+src/render3d Generación de mallas, materiales, cámara,
+ensamble
+src/pdf Motor de plantillas, bloques de página, fuentes
+src/services Casos de uso de aplicación
+src/adapters Almacenamiento, archivos, compartir, OAuth,
+navegador
+src/ui Pantallas, componentes, temas, traducciones
+src/workers Puntos de entrada de los Web Workers
+assets Símbolos, texturas, fuentes, plantillas base
+tests Unitarias, propiedades, fuzzing, corpus hostil,
+pruebas de interfaz
+docs Esta documentación dividida por módulos
+android y public Proyecto Capacitor y recursos de la PWA
+11 / 101
+
+3.6 Decisiones de arquitectura registradas
+4. Entorno de desarrollo, herramientas y flujo de trabajo con costo
+cero
+Todo el desarrollo, la compilación, las pruebas, la integración continua y la distribución
+pueden hacerse con herramientas gratuitas en una laptop de gama media y un teléfono
+Android real conectado por USB.
+4.1 Equipo mínimo recomendado
+N.º Decisión Alternativa
+descartada
+Razón
+ADR01Local primero, sin backend Servidor propio Costo cero y máxima
+privacidad
+ADR02Modelo único de patrón
+versionado
+Un modelo por
+módulo
+Evita incoherencias entre 3D,
+PDF y archivo
+ADR03Mallas 3D generadas por
+reglas
+Importar modelos
+3D
+Ligero y siempre coherente
+con el conteo de puntos
+ADR04Contenedor binario propio
+con CBOR
+JSON o ZIP Seguridad, tamaño y control
+de límites
+ADR05Agilidad criptográfica por
+identificador de suite
+Algoritmos fijos Permite cambiar algoritmos
+sin romper archivos
+ADR06OAuth con PKCE y
+navegador del sistema
+Guardar usuario y
+contraseña
+Nunca se manejan
+contraseñas de terceros
+ADR07Validación en worker con
+límites duros
+Validación en la
+interfaz
+Aislamiento de archivos
+hostiles
+ADR08Sin HTML crudo; texto
+siempre como nodos de
+texto
+Plantillas con
+HTML
+Elimina la clase de ataque
+XSS
+Recurso Mínimo Recomendado Nota
+Procesador 4 núcleos 4 núcleos modernos o
+más
+Una laptop actual de
+gama media basta
+12 / 101
+
+4.2 Herramientas de desarrollo
+Recurso Mínimo Recomendado Nota
+Memoria
+RAM
+8 GB 16 GB Android Studio y el
+navegador consumen
+mucha
+Disco 30 GB libres 60 GB libres en SSD Android SDK, Gradle y
+Node ocupan varios GB
+Sistema Windows 10 o 11, o
+Linux (por ejemplo
+Fedora)
+Cualquiera de los dos Las instrucciones
+cubren ambos
+Teléfono de
+prueba
+Android 8 o
+superior
+Un teléfono de gama
+media y otro de gama
+baja
+Probar en un teléfono
+real es más fiable que un
+emulador
+Cable USB Datos y carga Uno de buena calidad Para depuración por USB
+Herramienta Para qué sirve Costo
+Git y GitHub Control de versiones, repositorio
+público, integración continua
+Gratis
+Visual Studio Code Editor principal, con extensiones
+de Svelte, ESLint, Prettier y
+TypeScript
+Gratis
+Node.js (versión LTS vigente) y
+pnpm
+Entorno de ejecución y gestor de
+paquetes
+Gratis
+Android Studio SDK de Android, compilación del
+APK, firma, depuración por USB
+Gratis
+JDK (versión que pida la
+herramienta de Android vigente)
+Compilar con Gradle Gratis
+Chrome o Chromium Depuración remota del WebView
+del teléfono, perfilado
+Gratis
+Claude Code Asistente que lee esta
+documentación y construye por
+módulos
+Según el plan que
+ya se use
+Inkscape Diseño de los símbolos SVG y del
+ícono
+Gratis
+13 / 101
+
+4.3 Preparación del entorno, paso a paso
+1. Instalar Git y crear una cuenta de GitHub con verificación en dos pasos activada.
+2. Instalar Node.js LTS y activar pnpm con corepack.
+3. Instalar Visual Studio Code y las extensiones: Svelte, ESLint, Prettier, Error Lens,
+GitLens.
+4. InstalarAndroid Studio, abrir el administrador de SDK y descargar la plataforma
+estable más reciente, las herramientas de compilación y las herramientas de
+plataforma (adb).
+5. En el teléfono: activar opciones de desarrollador y depuración por USB; comprobar
+que adb lo detecta.
+6. Crear el repositorio público en GitHub con licencia, README, plantilla de incidencias
+y política de seguridad (SECURITY.md).
+7. Inicializar el proyecto con Vite y Svelte en TypeScript estricto, añadir Capacitor y
+generar el proyecto Android.
+8. Configurar ESLint, Prettier, Vitest y Playwright, y un flujo de GitHub Actions que corra
+pruebas en cada subida.
+9. Crear el almacén de claves de firma de Android (keystore) y respaldarlo (ver 4.7).
+10. Copiar esta documentación a la carpeta docs y crear el archivo de instrucciones para
+el asistente (sección 18).
+En Fedora, Android Studio se instala desde el paquete oficial o Flatpak y requiere
+virtualización KVM solo si se quiere usar el emulador; el teléfono físico evita esa
+necesidad. En Windows, usar el controlador USB del fabricante si adb no detecta el
+equipo.
+Herramienta Para qué sirve Costo
+Figma (plan gratuito) o Penpot Prototipos de pantallas antes de
+programar
+Gratis
+Blender (opcional) Probar texturas y normal maps de
+hilo
+Gratis
+Semgrep, Gitleaks, OSV-Scanner Análisis de seguridad local y en CI Gratis
+Wireshark o mitmproxy
+(opcional)
+Verificar que la app no envía datos
+que no debe
+Gratis
+14 / 101
+
+4.4 Flujo de trabajo con Git
+4.5 Tareas estándar del proyecto
+Definir en el gestor de paquetes los comandos: dev (servidor local), build (compilación de
+producción), test (unitarias y propiedades), test:e2e (interfaz), lint, typecheck, audit
+(dependencias), fuzz (archivos hostiles), android:sync, android:build y release. Cada
+comando debe funcionar igual en local y en la integración continua.
+4.6 Integración y entrega continuas gratuitas
+1. En cada subida: instalar dependencias desde el lockfile, tipos, lint, pruebas, fuzzing
+corto, auditoría de dependencias y búsqueda de secretos.
+2. En cada pull request: además, pruebas de interfaz en navegador sin cabeza y
+comparación del tamaño del paquete con un presupuesto máximo.
+3. En cada etiqueta de versión: compilar la PWA y publicarla en GitHub Pages; compilar y
+firmar el APK; adjuntarlo a una publicación de GitHub con su suma de verificación
+SHA-256 y su lista de componentes (SBOM).
+4. Mensual: revisión automatizada de dependencias con las alertas gratuitas de GitHub.
+4.7 Firma de la aplicación y custodia de claves
+El keystore de Android identifica al autor para siempre; si se pierde, no se pueden
+publicar actualizaciones del mismo paquete.
+Elemento Convención
+Ramas main (siempre estable), develop (integración),
+feature/nombre, fix/nombre, release/x.y.z
+Commits Conventional Commits: feat, fix, docs, refactor,
+test, perf, security, chore
+Versionado SemVer: mayor.menor.parche; el formato de archivo
+tiene su propio número de versión
+Revisión Aunque se trabaje solo, abrir pull request y esperar
+a que pase la integración continua
+Etiquetas Una etiqueta por versión publicada; la etiqueta
+dispara la compilación del APK
+Cambios de seguridad Rama privada si es una vulnerabilidad; ver
+SECURITY.md
+15 / 101
+
+Guardar el keystore y sus contraseñas en dos lugares sin conexión (por ejemplo, una
+memoria USB cifrada y un gestor de contraseñas local).
+Nunca subir el keystore, las contraseñas ni claves de API al repositorio.
+Los secretos de la integración continua se guardan en los secretos cifrados de
+GitHub.
+La clave de firma de patrones (Ed25519) es distinta de la del APK y vive en el
+dispositivo (sección 8.7).
+4.8 Matriz de dispositivos de prueba
+4.9 Definición de terminado para cualquier función
+Cumple los criterios de aceptación escritos en esta documentación.
+Tiene pruebas unitarias o de propiedades y pasa la integración continua.
+Valida toda entrada externa y limita tamaños.
+Funciona sin conexión.
+Es utilizable con una mano, con texto grande y con lector de pantalla.
+No aumenta el paquete por encima del presupuesto (sección 14).
+Tiene textos en todos los idiomas soportados.
+Está documentada en la carpeta docs.
+Perfil Ejemplo Qué se verifica
+Gama baja Android 8 a 10, 2 a 3 GB de
+RAM
+Arranque, memoria, 3D con calidad
+reducida
+Gama media Android 12 a 14, 4 a 6 GB Rendimiento objetivo
+Gama alta Android reciente Efectos en calidad alta
+Pantalla pequeña 5 pulgadas, 360 px Disposición y botones
+Tableta 8 a 10 pulgadas Diseño de dos paneles
+iPhone con Safari
+(PWA)
+iOS reciente Limitaciones de PWA y
+almacenamiento
+Navegador de
+escritorio
+Chrome y Firefox Uso en computadora
+16 / 101
+
+5. Navegación, pestañas y diseño de pantallas (UX móvil)
+La aplicación se organiza en cinco pestañas inferiores (Biblioteca, Diseñar, Vista 3D,
+Publicar y Taller), con un editor de dos zonas (lista arriba, panel de captura abajo) y un
+modo Tejiendo a pantalla completa, para reemplazar la página única con scroll del
+prototipo.
+5.1 Principios de interacción móvil
+1. Zona del pulgar. Las acciones frecuentes (guardar vuelta, añadir punto, siguiente)
+viven en el tercio inferior de la pantalla. Lo informativo va arriba.
+2. Una tarea por pestaña. Cada pestaña responde una pregunta: qué tengo, qué estoy
+diseñando, cómo se ve, cómo lo comparto, qué herramientas necesito.
+3. El contexto no se pierde. El proyecto activo aparece siempre en la barra superior; al
+cambiar de pestaña se conserva la posición y el borrador.
+4. Deshacer en lugar de confirmar. Las acciones destructivas muestran una barra con
+Deshacer durante 8 segundos; solo se pide confirmación al eliminar proyectos
+completos o al sobrescribir un archivo.
+5. Guardado automático. Cada cambio se guarda de forma diferida (500 ms) en
+IndexedDB; no existe un botón Guardar.
+6. Objetivos táctiles grandes. Mínimo 48 × 48 px, con 8 px de separación.
+7. Texto antes que adornos. Densidad moderada, jerarquía tipográfica clara y colores
+que no sean el único portador de significado.
+17 / 101
+
+5.2 Estructura de pestañas
+La barra inferior muestra icono y etiqueta en las cinco pestañas. Un punto de color indica
+avisos (por ejemplo, un patrón con errores de conteo). Al volver a tocar la pestaña activa
+se regresa a su raíz.
+5.3 Barra superior global
+Nombre del proyecto activo con un toque para cambiarlo rápidamente (selector
+reciente).
+Botones Deshacer y Rehacer (historial de 100 acciones por proyecto).
+Menú de tres puntos con duplicar, renombrar, etiquetas, historial de versiones, cerrar
+proyecto.
+Indicador discreto de guardado (“Guardado”, “Guardando…”, “Error al guardar” con
+acción de reintento).
+Insignia con el total de vueltas y de puntos del proyecto.
+5.4 Pestaña Biblioteca
+Pestaña Pregunta que responde Contenido principal
+Biblioteca ¿Qué patrones tengo? Lista y cuadrícula de proyectos, búsqueda,
+filtros, plantillas, importar, papelera
+Diseñar ¿Qué estoy creando? Editor del proyecto activo con subpestañas:
+Datos, Piezas, Materiales, Ensamble, Pasos
+Vista 3D ¿Cómo se ve? Visor 3D de la pieza o del conjunto, hilo, color,
+textura, medidas, capturas
+Publicar ¿Cómo lo comparto o lo
+vendo?
+PDF (plantillas y editor), Archivo (.crostep),
+Venta (tiendas y licencias)
+Taller ¿Qué herramientas
+necesito?
+Contadores, calculadoras, inventario de hilos,
+cuenta y tiendas, seguridad, ajustes, ayuda,
+acerca del desarrollador
+Zona Detalle
+Buscador Busca por título, autor, etiqueta, hilo o pieza;
+sugerencias recientes
+18 / 101
+
+5.5 Pestaña Diseñar y sus subpestañas
+Las subpestañas son una barra superior desplazable. Cada una es una pantalla completa.
+Zona Detalle
+Filtros Estado (borrador, en pruebas, terminado,
+publicado), tipo (amigurumi, prenda, hogar,
+accesorio), etiqueta, gratuito o de pago, con o sin
+cifrado
+Tarjeta de proyecto Miniatura 3D o foto, título, autor, n.º de piezas,
+vueltas, progreso, estado, candado si está cifrado,
+marca de firma verificada
+Acciones por selección múltiple Duplicar, exportar, etiquetar, mover a papelera,
+comparar versiones
+Botón flotante “+ Nuevo” Asistente: desde cero, desde plantilla, importar
+archivo, importar texto de un patrón
+Secciones Recientes, Favoritos, Plantillas, Papelera (30 días)
+Estado vacío Ilustración y tres atajos: crear, importar, abrir
+ejemplo
+19 / 101
+
+5.6 Anatomía de la pantalla Piezas (el editor principal)
+La pantalla se divide en dos zonas verticales para que el teclado y el panel de captura
+nunca tapen lo que se está construyendo.
+Subpestaña Función Contenido
+Datos Ficha del proyecto Título, autor (perfil firmado), fecha,
+descripción, dificultad, tamaño final, calibre,
+gancho, tensión (puntos y vueltas por 10 cm),
+terminología (US o UK), idioma, licencia, fotos
+de portada
+Piezas Registro de piezas y vueltas Selector de piezas, lista de vueltas, panel de
+captura, vista de símbolos
+Materiales Hilos, herramientas,
+accesorios
+Paleta de hilos con tipo y color, gancho, ojos
+de seguridad, relleno, listón, adhesivos,
+silicón, cantidades calculadas
+Ensamble Unión y accesorios Lista de uniones, puntos de anclaje,
+colocación de ojos, botones y accesorios con
+medidas
+Pasos Instrucciones narrativas Pasos de armado con foto o captura 3D, avisos
+y consejos
+20 / 101
+
+Panel de captura, de arriba abajo:
+1. Banner de sugerencia lógica con el botón “Aplicar” (sustituye al banner del prototipo).
+2. Rejilla de puntos de 4 columnas con símbolo y abreviatura, ordenada por frecuencia
+de uso y con filtro por categoría (básicos, altos, texturas, especiales, cambios de
+color).
+3. Contadores con botones − y +, y pulsación larga para repetir; teclado numérico propio
+opcional.
+4. Constructor de secuencia: fichas arrastrables para encadenar puntos y formar grupos
+entre paréntesis con repetición.
+5. Selector de color del paso con las muestras de la paleta.
+6. Campo de nota rápida con etiquetas predefinidas (solo hebra trasera, cortar hilo,
+marcar punto, rellenar).
+7. Botón principal “Guardar vuelta” y botón secundario “Guardar y duplicar”.
+Modo texto rápido: un interruptor cambia la rejilla por una línea de texto con barra de
+atajos sobre el teclado; se escribe, por ejemplo, “(3 pb, aum) x 6”, y el analizador de la
+sección 6.4 lo convierte en instrucciones con vista previa en vivo.
+Gestos: deslizar a la izquierda sobre una vuelta para eliminar; deslizar a la derecha para
+duplicar; mantener pulsado para reordenar; tocar para editar en una hoja; pellizcar en la
+vista de símbolos para ampliar.
+Zona Altura aproximada Contenido
+Selector de piezas 56 px fijo Chips desplazables con nombre y
+cantidad (x N), botón + para añadir,
+menú por pieza (renombrar, duplicar,
+reordenar, cambiar tipo de trabajo)
+Resumen de la pieza 72 px Color inicial, total de vueltas, total de
+puntos, advertencias de conteo,
+botón 3D rápido
+Lista de vueltas Flexible Vueltas en tarjetas compactas con
+número, texto, total de puntos y
+barra de color; la vuelta seleccionada
+se resalta
+Panel de captura (hoja
+inferior)
+40 % a 60 % de la pantalla,
+ajustable
+Selector de puntos, cantidad,
+repetición, color, nota, botón
+Guardar vuelta
+21 / 101
+
+5.7 Pestaña Vista 3D
+Lienzo 3D a pantalla completa con gestos: un dedo gira, dos dedos desplazan y
+amplian, doble toque centra.
+Selector superior: Pieza, Conjunto, Vista explosionada.
+Hoja inferior con cuatro paneles: Hilo (tipo y grosor), Color (paleta y selector libre),
+Textura y detalle (calidad), Capas (mostrar u ocultar piezas y accesorios).
+Herramientas laterales: regla de medidas, reinicio de cámara, fondo (liso, cuadrícula,
+área de fotografía), captura de imagen para el PDF.
+Selección de una vuelta en la lista y resaltado de esa vuelta en el modelo, para
+encontrar errores de forma.
+5.8 Pestaña Publicar
+5.9 Pestaña Taller
+Secciones: Modo Tejiendo, Contadores, Calculadoras, Inventario de hilos, Catálogo de
+puntos y glosario, Mis plantillas, Cuenta y tiendas, Seguridad y privacidad, Ajustes, Ayuda
+y tutoriales, Acerca de y desarrollador (sección 19.3).
+5.10 Modo Tejiendo
+Pantalla completa que sirve para seguir un patrón mientras se teje.
+Muestra la vuelta actual en texto grande, la siguiente en gris y un contador de puntos
+con botones enormes.
+Mantiene la pantalla encendida y permite control con botones de volumen (opcional)
+y con voz (siguiente, atrás, repetir).
+Registra avance por vuelta y por pieza, con tiempo invertido.
+Permite marcadores (marcar punto, cambiar de color) y avisos de cambio de hilo.
+Subpestaña Contenido
+PDF Elegir plantilla o diseño desde cero, editar páginas,
+insertar capturas 3D y fotos, vista previa de
+páginas, exportar
+Archivo Exportar .crostep (abierto o cifrado, firmado),
+exportar paquete de respaldo, importar, compartir
+Venta Tiendas vinculadas, licencia, precio sugerido,
+paquete de venta, lista de verificación de
+publicación, opción gratuita
+22 / 101
+
+Funciona con una mano, con vibración suave al completar una vuelta.
+5.11 Catálogo de pantallas
+ID Pantalla Pestaña Función
+P01 Bienvenida y configuración
+inicial
+Previa Idioma, terminología US o UK, unidades,
+perfil de autor opcional
+P02 Biblioteca Biblioteca Lista y cuadrícula de proyectos
+P03 Asistente de nuevo
+proyecto
+Biblioteca Desde cero, plantilla o importación
+P04 Vista previa de importación Biblioteca Resultado de validación, firma, contenido
+y permisos antes de aceptar
+P05 Datos del proyecto Diseñar Ficha y autoría
+P06 Piezas y registro Diseñar Editor principal
+P07 Editor de una vuelta Diseñar Hoja de edición detallada
+P08 Vista de símbolos Diseñar Esquema gráfico de la pieza
+P09 Materiales y paleta Diseñar Hilos, herramientas y accesorios
+P10 Ensamble Diseñar Uniones y accesorios
+P11 Pasos Diseñar Narrativa de armado
+P12 Visor 3D Vista 3D Visualización y modificación
+P13 Diseñador de PDF Publicar Plantillas y editor
+P14 Vista previa de PDF Publicar Páginas generadas
+P15 Exportar archivo Publicar .crostep abierto o cifrado
+P16 Paquete de venta Publicar Listado, imágenes, licencia
+P17 Tiendas vinculadas Taller Sesiones OAuth
+P18 Modo Tejiendo Taller Seguimiento a pantalla completa
+P19 Calculadoras Taller Materiales, tensión, escalado
+P20 Inventario de hilos Taller Existencias y compras
+P21 Seguridad y privacidad Taller Claves, cifrado, permisos, borrado
+P22 Ajustes Taller Tema, texto, idioma, accesibilidad
+23 / 101
+
+5.12 Adaptación a pantallas grandes y modos de visualización
+Horizontal y tableta: la barra inferior pasa a un riel lateral. Diseñar muestra dos
+paneles (lista de vueltas y panel de captura); Vista 3D permite el visor junto a la lista.
+Temas: claro, oscuro y oscuro de alto contraste; el color de acento de la interfaz es
+independiente de los colores de los hilos.
+Texto: escala de 100 % a 200 % sin romper la disposición.
+Mano dominante: opción para invertir el lado de los botones flotantes.
+Movimiento reducido: desactiva animaciones no esenciales.
+5.13 Estados y mensajes
+5.14 Apertura de archivos desde otras aplicaciones
+Cuando el usuario toca un archivo .crostep en el administrador de archivos o en un chat, la
+app se abre en P04. El archivo nunca se importa de forma automática: primero se valida, se
+muestra un resumen (título, autor, firma, tamaño, piezas) y el usuario decide Importar o
+Cancelar.
+ID Pantalla Pestaña Función
+P23 Ayuda y glosario Taller Tutoriales y catálogo de puntos
+P24 Acerca de y desarrollador Taller Versión, licencias, contacto
+P25 Papelera y versiones Biblioteca Recuperación y comparación
+Situación Comportamiento
+Sin datos Estado vacío con ilustración, explicación de una
+línea y un botón de acción
+Cargando Esqueletos de contenido; indicador de progreso si
+pasa de 400 ms
+Error recuperable Barra con mensaje claro y botón Reintentar
+Error de archivo Pantalla P04 con la causa en lenguaje sencillo y sin
+detalles técnicos sensibles
+Sin conexión Insignia discreta; las funciones locales siguen igual
+Conteo inconsistente Aviso amarillo en la vuelta y en la pieza, con
+explicación y sugerencia de corrección
+24 / 101
+
+6. Módulos funcionales
+Cada módulo se describe con su propósito, sus datos, sus reglas y sus criterios de
+aceptación; el núcleo de todos es un registro de patrón en el que cada punto declara
+cuántos puntos consume y cuántos produce, lo que permite comprobar el conteo de
+forma automática.
+6.1 Tipos de trabajo soportados
+6.2 Registro de patrones
+Jerarquía: Proyecto → Pieza → Sección (opcional) → Vuelta o hilera → Instrucción → Punto.
+Reglas del registro:
+Tipo de trabajo Descripción Versión
+Espiral Vueltas continuas sin cerrar, típico del
+amigurumi
+1.0
+Vueltas cerradas Cada vuelta termina con punto
+deslizado y cadena de subida
+1.0
+Hileras planas Se gira la labor en cada hilera, con
+cadena de giro
+1.0
+Motivo Cuadros, hexágonos, círculos y flores
+en vueltas cerradas
+1.0
+Tubular o cilíndrico Gorros, mangas, tubos, calcetines 1.5
+Cadena base y trabajo a
+ambos lados
+Óvalos, bases de bolsos, cuerpos
+alargados
+1.0
+Esquemas de símbolos
+(charts)
+Lectura y edición de diagramas 1.5
+Tapiz y cambio de color por
+gráfico
+Mosaico, jacquard, pixel art 1.5
+Esquina a esquina (C2C), filet Patrones de cuadrícula 2.0
+Tunecino Gancho tunecino con pasadas de ida y
+vuelta
+2.0
+Combinación con otras
+técnicas
+Bordado, fieltro, tela, alambre 1.0 como
+accesorios
+25 / 101
+
+1. Cada pieza tiene un tipo de trabajo, un inicio (anillo mágico, cadena base, anillo de
+cadenas, cadena sin nudo) y un color inicial.
+2. Cada vuelta puede contener instrucciones simples y grupos de repetición con
+anidamiento limitado a 3 niveles.
+3. Se admite un rango de vueltas iguales (por ejemplo, V7 a V12: 36 pb) guardado como
+una sola entrada con número inicial y final; el visor 3D y el PDF la expanden.
+4. Cada instrucción declara dónde se teje (en el siguiente punto, en el mismo punto, en el
+anillo, en el espacio de cadenas, alrededor de un poste) y con qué hebra (ambas, solo
+delantera, solo trasera).
+5. Cada vuelta puede declarar su conteo final esperado, por ejemplo (36). El motor lo
+compara con el calculado.
+6. Cada vuelta admite acciones no tejidas: cambiar de color, cortar hilo, marcar punto,
+rellenar, cerrar, coser, bordar.
+7. Las piezas tienen cantidad (x N); las que forman pares pueden marcarse como
+simétricas para que el ensamble genere la copia espejo.
+Modelo de conteo (mejora sobre el prototipo): cada punto del catálogo declara dos
+números, los puntos que consume de la vuelta anterior y los puntos que produce. Un
+aumento consume 1 y produce 2; una disminución consume 2 y produce 1; un punto bajo
+consume 1 y produce 1; una cadena de la vuelta consume 0 y produce 1. La suma de
+consumidos debe coincidir con los producidos por la vuelta anterior. Así se detectan
+vueltas que sobran o faltan puntos.
+6.3 Catálogo de puntos y acciones
+El catálogo es una tabla de datos versionada (no código), extensible por el usuario con
+puntos personalizados. Cada entrada tiene: identificador estable, nombre en cada idioma,
+abreviaturas en español, inglés US e inglés UK, símbolo SVG, consumidos, producidos,
+altura relativa, anchura relativa, factor de consumo de hilo y categoría.
+Categoría Puntos y acciones (versión 1.0) Ampliación (1.5 y 2.0)
+Inicio Anillo mágico, anillo de cadenas,
+cadena base, cadena sin nudo
+Inicio tubular, inicio elástico
+Base Cadena, punto deslizado, punto
+bajo, punto medio alto, punto alto,
+punto alto doble, punto alto triple
+Alto cuádruple y superiores
+Cambio de
+cantidad
+Aumento, disminución, disminución
+invisible, aumento doble
+Aumentos y disminuciones por
+hebra
+26 / 101
+
+Equivalencias de terminología (se almacena el identificador, no el nombre):
+La confusión entre terminología US y UK es una fuente común de errores; por eso el
+proyecto declara su terminología y el PDF imprime una nota de equivalencias.
+6.4 Analizador de notación (modo texto rápido)
+Permite escribir o pegar un patrón como texto y convertirlo en instrucciones
+estructuradas, sin ejecutar nada.
+Categoría Puntos y acciones (versión 1.0) Ampliación (1.5 y 2.0)
+Agrupados Abanico o concha, punto picot,
+popcorn, racimo (cluster), punto
+burbuja (puff), bobble
+Cangrejo, trenzas, espigas
+Texturas Hebra delantera, hebra trasera,
+poste delantero, poste trasero,
+punto musgo, punto lino
+Relieve en waffle, bucle (loop
+stitch), bullion
+Color Cambio de color, llevar el hilo, cortar
+y unir hilo
+Intarsia, jacquard
+Operaciones Marcar punto, rellenar, cerrar vuelta,
+cerrar pieza, coser, bordar, pegar
+Aplicar relleno por zonas
+Identificador Español (LatAm) Español
+(España)
+Inglés US Inglés UK
+sl punto deslizado
+(pd)
+punto raso slip stitch (sl st) slip stitch (sl
+st)
+sc punto bajo (pb) punto bajo single crochet (sc) double crochet
+(dc)
+hdc punto medio alto
+(pma)
+media vareta half double
+crochet (hdc)
+half treble
+(htr)
+dc punto alto (pa) vareta double crochet
+(dc)
+treble (tr)
+tr punto alto doble
+(pad)
+vareta doble treble crochet (tr) double treble
+(dtr)
+dtr punto alto triple
+(pat)
+vareta triple double treble (dtr) triple treble
+(ttr)
+27 / 101
+
+Reglas de seguridad del analizador: longitud máxima por línea de 500 caracteres, 2 000
+líneas por pegado, profundidad de paréntesis 3, repeticiones máximas 1 000, sin
+expresiones regulares con retroceso exponencial, y resultado siempre presentado como
+vista previa editable antes de guardar. Los errores se muestran con la posición exacta y
+una sugerencia (“no reconozco ‘pbj’; ¿quisiste decir ‘pb’?”).
+6.5 Asistente de formas y sugerencias lógicas
+Amplía la sugerencia del prototipo (esfera de base 6) a un generador de formas.
+Construcción Ejemplos aceptados
+Punto con cantidad 6 pb, 6pb, 6 sc, aum
+Grupo con repetición (3 pb, aum) x 6, 3 pb, aum repetir 6 veces, [3 pb,
+aum] x 6
+Rango de vueltas V7-V12: 36 pb; R7-R12: 36 sc
+Conteo final (36), [36], = 36 pts
+Cambio de color cambiar a rojo, change to red, {rojo}
+Hebra HD, HT, BLO, FLO
+Notas texto entre llaves o después de un punto y coma
+Acciones marcar, rellenar, cortar hilo, cerrar
+Forma Parámetros Resultado
+Esfera y
+semiesfera
+Diámetro, tensión Aumentos hasta el ecuador, vueltas
+rectas, disminuciones
+Cilindro Diámetro, altura Base en disco, vueltas rectas
+Cono y cono
+truncado
+Diámetro mayor y menor,
+altura
+Aumentos o disminuciones distribuidos
+Disco Diámetro Aumentos regulares en cada vuelta
+Óvalo Largo, ancho Cadena base y trabajo a ambos lados
+Gota u orejas Largo, ancho, punta Aumentos y disminuciones por tramos
+Rectángulo plano Ancho, alto Cadena base y hileras
+28 / 101
+
+Fórmulas base, con la tensión del proyecto (anchura y altura de un punto medidas en una
+muestra):
+S = \frac{2\pi r}{w}, \qquad V = \frac{h}{a}
+Donde S es el número de puntos de una vuelta, r el radio de esa vuelta, w la anchura de un
+punto, V el número de vueltas, h la altura y a la altura de un punto. El asistente redondea al
+múltiplo más cercano del número base de aumentos, distribuye los cambios de forma
+uniforme y escalona su posición entre vueltas para evitar la forma de polígono. El
+resultado siempre es una propuesta que el usuario puede editar.
+6.6 Validaciones del patrón
+Los errores no impiden guardar ni exportar a borrador, pero sí marcan el proyecto como
+“con errores” y lo impiden al exportar un paquete de venta.
+Código Severidad Regla
+V01 Error Una vuelta consume más o menos puntos de los
+que produjo la anterior
+V02 Aviso El conteo final declarado no coincide con el
+calculado
+V03 Aviso Cambio brusco de tamaño entre vueltas contiguas
+(más del doble)
+V04 Error Un color usado no existe en la paleta
+V05 Aviso Pieza sin cierre (no termina en cerrar, coser o
+rellenar)
+V06 Aviso Pieza que no se une a ninguna otra y no es el
+cuerpo principal
+V07 Error Accesorio colocado fuera de la superficie de una
+pieza
+V08 Info Hilos de la paleta no usados
+V09 Aviso Tensión sin declarar; el 3D y los materiales usarán
+valores por defecto
+V10 Error Referencias rotas entre ensamble y piezas
+29 / 101
+
+6.7 Materiales, hilos y herramientas
+Biblioteca de hilos (global del usuario): marca, nombre, fibra, categoría de grosor (0 a 7),
+metros y gramos por madeja, nombre del color, código de color hexadecimal, lote, foto
+opcional y existencias.
+Paleta del proyecto: subconjunto de la biblioteca con un alias por hilo (“ColorA”, “Color
+B”) y rol (principal, secundario, detalle, relleno). Un mismo color puede vincularse a un tipo
+de hilo; el PDF imprime ambos.
+Herramientas y accesorios:
+Cálculo de consumo de hilo: se estima sumando los puntos de cada color multiplicados
+por un factor de longitud según el tipo de punto y el gancho. Los factores iniciales son
+valores aproximados de referencia (el punto bajo es 1.0; los altos consumen más) y se
+calibran con una muestra: el usuario mide la longitud consumida por 20 puntos bajos y la
+app ajusta todos los factores proporcionalmente. El resultado se redondea hacia arriba
+con un margen configurable (10 % por defecto) y se convierte en madejas según los
+metros por madeja. El resultado se etiqueta como estimación.
+Tabla de materiales automática: suma por categoría todo lo declarado en piezas y
+ensamble (por ejemplo, 2 ojos más 2 ojos de otra pieza dan 4), y la entrega ordenada para
+el PDF.
+Tipo Campos Ejemplos
+Gancho Medida en mm, material, etiqueta 2.5 mm de acero
+Ojos de
+seguridad
+Diámetro en mm, cantidad, color, tipo
+(con traba, de pegar)
+2 ojos de 8 mm
+Botones Diámetro, cantidad, agujeros 2 botones de 15 mm
+Relleno Tipo, gramos estimados Fibra de poliéster, 40 g
+Listón o cinta Largo en cm, ancho, color 35 cm de listón de 6 mm
+Adhesivos Tipo, uso Pegamento textil, silicón en
+barra o líquido
+Fieltro y tela Dimensiones, color 5 × 5 cm de fieltro negro
+Alambre o
+estructura
+Longitud, calibre 20 cm de alambre
+Otros Marcadores, aguja lanera, tijeras,
+alfileres, cascabeles
+Texto libre con cantidad y
+unidad
+30 / 101
+
+6.8 Ensamble y accesorios
+Puntos de anclaje: cada pieza define anclajes mediante la vuelta, el punto de esa vuelta (o
+un ángulo alrededor de la pieza) y un desplazamiento. Cada anclaje tiene una normal que
+indica hacia dónde sale la superficie.
+Uniones: una unión relaciona un anclaje de una pieza hijo con un anclaje de una pieza
+padre y define tipo (coser, tejer unido, pegar, encajar), rotación, inclinación, escala,
+número de puntos que se cosen, y orden en la secuencia de armado. Las piezas con
+cantidad mayor que uno o simétricas generan sus copias con espejo.
+Accesorios: cada accesorio se coloca en un anclaje de una pieza con posición (vuelta y
+punto), separación respecto a otro accesorio (por ejemplo, ojos separados 6 puntos),
+orientación y tamaño. Tipos: ojos de seguridad, botones, nariz, fieltro, listón o lazo,
+bordado (líneas y puntos), cabello o flecos, cascabel y piezas personalizadas.
+Resultado en el patrón: el ensamble genera texto automático (“Coloca los ojos entre las
+vueltas 12 y 13, separados por 6 puntos”), una lista ordenada de pasos y una vista
+explosionada del conjunto.
+6.9 Pasos y fotografías
+Los pasos narrativos pueden contener texto, una captura 3D con la cámara guardada, una
+foto del usuario y avisos (precaución, consejo, importante). Las fotos se reducen al
+importarlas (máximo 1 600 px de lado largo, formato WebP o JPEG) y se almacenan dentro
+del proyecto con su texto alternativo.
+6.10 Esquemas de símbolos
+Para piezas redondas se genera un esquema circular; para piezas planas, una
+cuadrícula por hileras.
+Cada símbolo proviene del catálogo y se dibuja en SVG; las repeticiones se agrupan
+con corchetes.
+Se exporta como imagen vectorial al PDF y se puede ampliar en pantalla con pellizco.
+En la versión 1.5 el esquema es editable; en 1.0 es de lectura.
+6.11 Historial, versiones y plantillas
+Historial de acciones: deshacer y rehacer de 100 pasos por sesión.
+Versiones: instantáneas automáticas al exportar y manuales con nombre; se puede
+comparar dos versiones y restaurar una.
+Plantillas de proyecto: esfera, cuerpo con cabeza y extremidades, cuadro de la
+abuela, gorro, flor, aplique plano, llavero. Un proyecto puede guardarse como plantilla
+propia.
+31 / 101
+
+Papelera: los proyectos eliminados se conservan 30 días.
+6.12 Importación desde otras fuentes
+7. Modelo de datos completo
+Todo lo que la aplicación guarda, muestra, exporta o dibuja se deriva de un único modelo
+versionado (esquema 3.0) con identificadores aleatorios, límites de tamaño en cada
+campo y reglas de integridad referencial.
+7.1 Convenciones generales
+Fuente Estado
+Archivo .crostep Versión 1.0
+JSON del prototipo (v1 y v2) Versión 1.0, con conversión y
+advertencia
+Texto pegado Versión 1.0, con el analizador de
+notación
+Imagen o PDF de un patrón propio con
+reconocimiento de texto en el dispositivo
+Versión 2.0, opcional
+Convención Regla
+Identificadores Aleatorios de 128 bits generados con el generador
+criptográfico del sistema, nunca derivados de la
+hora ni de contadores
+Fechas ISO 8601 en UTC, solo fecha o fecha y hora según el
+campo
+Texto Unicode normalizado en forma NFC; se eliminan
+caracteres de control y de dirección bidireccional;
+longitudes máximas por campo
+Colores Entero de 24 bits (RGB), nunca texto libre
+Unidades Longitudes en milímetros enteros y pesos en
+gramos, convertidos en pantalla según preferencia
+Enumeraciones Siempre por identificador estable (“sc”, “dc”) y no
+por etiqueta traducida
+32 / 101
+
+7.2 Entidades principales
+Proyecto (Pattern)
+Convención Regla
+Campos desconocidos Se descartan al importar y se registran en el
+informe de importación
+Referencias Por identificador; si una referencia no existe, el
+archivo es inválido
+Idioma Código BCP 47 por proyecto; textos libres con una
+etiqueta de idioma opcional
+Campo Tipo Límite o regla
+id Identificador Obligatorio
+schemaVersion Entero Obligatorio; solo hacia adelante
+title Texto 1 a 120 caracteres
+subtitle Texto Hasta 160
+description Texto Hasta 4 000
+category Enumeración amigurumi, prenda, hogar, accesorio,
+juguete, otro
+difficulty Entero 1 a 5
+status Enumeración borrador, pruebas, terminado, publicado
+language,
+terminology
+Código, enumeración es, en; us, uk, es-lat, es-es
+authorId Referencia Al perfil de autor
+license Referencia A la licencia
+gauge Objeto Puntos y vueltas por 10 cm, gancho, hilo
+de la muestra
+finishedSize Objeto Alto, ancho, fondo en mm, con el hilo
+indicado
+tags Lista de texto Hasta 20 etiquetas de 30 caracteres
+33 / 101
+
+Perfil de autor (AuthorProfile)
+La clave privada nunca forma parte del modelo exportable (sección 8.7).
+Pieza (Piece)
+Campo Tipo Límite o regla
+createdAt,
+updatedAt
+Fecha y hora Obligatorios
+palette Lista de entradas de
+paleta
+Hasta 24
+pieces Lista de piezas Hasta 200
+materials Lista de materiales Hasta 100
+assembly Objeto de ensamble Uniones y colocaciones
+steps Lista de pasos Hasta 200
+media Lista de medios Hasta 60
+pdfDesign Diseño de PDF Opcional
+commerce Datos de venta Opcional
+Campo Tipo Regla
+id Identificador Estable entre proyectos
+displayName Texto 1 a 80; nombre público o marca
+contact Texto Opcional; correo o red social, 120
+website URL Opcional, solo https
+logo Medio Opcional, hasta 200 KB
+publicKey 32 bytes Clave pública Ed25519 para verificar firmas
+bio Texto Hasta 500
+Campo Tipo Regla
+id, name Identificador, texto Nombre de 1 a 60 caracteres
+quantity Entero 1 a 99
+34 / 101
+
+Vuelta o hilera (Round)
+Instrucción (Instruction) — tres variantes
+Definición de punto (StitchDef)
+Campo Tipo Regla
+mirrored Booleano Genera copia en espejo
+workType Enumeración spiral, joined, rows, motif, tube, oval
+startType Enumeración magicRing, chainRing, foundationChain, chainless
+startColor Referencia Entrada de paleta
+rounds Lista de vueltas Hasta 2 000
+anchors Lista de anclajes Hasta 50
+shape Objeto opcional Parámetros del asistente de formas
+notes Texto Hasta 1 000
+stuffing Objeto Cantidad y momento
+Campo Tipo Regla
+number, numberEnd Enteros Rango de vueltas iguales; numberEnd opcional
+instructions Lista Hasta 200 instrucciones
+expectedCount Entero opcional Conteo declarado
+note Texto Hasta 300
+turnChain Entero Cadena de giro en hileras planas
+direction Enumeración Derecha o revés, en hileras planas
+Variante Campos
+Punto stitchId, count (1 a 999), colorRef, placement, loop
+(ambas, delantera, trasera)
+Grupo repeat (1 a 999), items (lista de instrucciones,
+anidamiento máximo de 3)
+Acción actionId (cambiar color, cortar, marcar, rellenar,
+cerrar, coser, bordar), parámetros acotados
+35 / 101
+
+Hilo (Yarn) y entrada de paleta (PaletteEntry)
+Material (Tool y accesorios)
+Campo Significado
+id Identificador estable
+names, abbreviations Por idioma y terminología
+symbol Identificador de símbolo SVG
+consumes, produces Puntos que consume y produce
+heightFactor, widthFactor Proporciones relativas al punto bajo para el 3D
+yarnFactor Consumo relativo de hilo
+category Categoría del catálogo
+builtin Verdadero si viene de la aplicación; los
+personalizados son falsos
+Entidad Campos
+Hilo id, marca, nombre, fibra, categoría de grosor 0 a 7,
+metros por madeja, gramos por madeja, nombre de
+color, color RGB, lote, textura (identificador),
+existencias, foto opcional
+Entrada de paleta id, alias (“ColorA”), hiloRef, color RGB del proyecto
+(puede diferir del hilo), rol, metros calculados
+36 / 101
+
+Ensamble: anclaje, unión y colocación
+Paso, medio, licencia, venta y diseño de PDF
+Campo Regla
+kind Gancho, ojo de seguridad, botón, relleno, listón,
+adhesivo, fieltro, alambre, marcador, aguja, otro
+name, spec Texto corto con la especificación (mm, tipo)
+quantity y unit Cantidad con unidad (pieza, cm, g, ml, par)
+color Color RGB opcional
+usedIn Lista de referencias a piezas o colocaciones
+purchaseHint Texto opcional; nunca enlaces ejecutables, solo
+texto
+Entidad Campos
+Anclaje (Anchor) id, pieceRef, roundNumber, stitchIndex o ángulo,
+offset, normal calculada
+Unión (Join) id, childAnchor, parentAnchor, joinType, rotación y
+escala acotadas, puntos cosidos, orden
+Colocación (Placement) id, materialRef, anchorRef o pieza y vuelta,
+separación, orientación, tamaño en mm
+Entidad Campos
+Paso (Step) id, título, texto, medioRef, cámaraGuardada, tipo de
+aviso, orden
+Medio (Media) id, tipo (imagen, captura 3D), formato (webp, jpeg,
+png), ancho y alto, bytes, texto alternativo, hash
+SHA-256
+Licencia (License) id, tipo (uso personal, personal y venta de
+productos terminados, comercial con atribución,
+CC BY, CC BY-NC, dominio público personalizado),
+texto, año, titular
+37 / 101
+
+7.3 Límites globales del modelo
+Superar un límite rechaza el archivo con un mensaje claro; no se intenta “recortar” el
+contenido.
+7.4 Almacenamiento local(IndexedDB)
+Entidad Campos
+Venta (Commerce) modo (gratuito, de pago, donación), precio
+sugerido y moneda, listados por tienda (id externo,
+estado, última publicación), texto de listado,
+etiquetas
+Diseño de PDF plantilla base, páginas, bloques, tamaño de página,
+márgenes, fuentes, estilos (sección 11)
+Límite Valor
+Tamaño máximo de un archivo .crostep al abrir 50 MB
+Tamaño máximo descomprimido 200 MB (y relación máxima de 100 a 1)
+Medios por proyecto 60, con 5 MB cada uno y 40 MB en total
+Puntos totales por proyecto 2 000 000
+Puntos por vuelta 5 000
+Profundidad de anidamiento 3 niveles de grupos
+Cadena de texto más larga 4 000 caracteres
+Profundidad máxima de la estructura binaria 12 niveles
+Almacén Contenido Índices
+projects Proyecto sin los medios binarios id, título, estado, actualizado,
+etiquetas
+media Blobs de imágenes con hash id, proyecto, hash
+yarns Biblioteca de hilos id, marca, color
+stitchdefs Puntos personalizados id
+templates Plantillas de proyecto y de PDF id, tipo
+38 / 101
+
+Las claves privadas y los secretos van en el almacén seguro del sistema (sección 9.8), no
+en IndexedDB.
+7.5 Migraciones
+Las migraciones son funciones puras de una versión a la siguiente, probadas con
+archivos de ejemplo de cada versión.
+Un archivo de una versión mayor a la que entiende la app se rechaza con el mensaje
+“actualiza CROSTEP para abrir este archivo”.
+Antes de migrar un proyecto existente se crea una instantánea de respaldo.
+7.6 Correspondencia con el prototipo
+Almacén Contenido Índices
+snapshots Versiones de proyectos proyecto, fecha
+trash Proyectos eliminados con fecha de
+caducidad
+id, caducidad
+settings Preferencias clave
+authors Perfiles de autor sin clave privada id
+progress Seguimiento del modo Tejiendo proyecto, pieza
+Campo del prototipo (JSON v1 y v2) Campo del modelo 3.0
+autoria.titulo Proyecto.title
+autoria.autor AuthorProfile.displayName
+autoria.fecha Proyecto.createdAt
+autoria.ganchillo Material de tipo gancho y gauge.hook
+autoria.notas Proyecto.description
+paletaHilos[id, nombre, hex] PaletteEntry y Yarn (el nombre pasa a alias y
+nombre de hilo; hex a color RGB)
+piezas[].nombre, cantidad Pieza.name, quantity
+piezas[].colorInicialId Pieza.startColor
+vueltas[].numero, nota Round.number, note
+39 / 101
+
+Durante la conversión todo texto del archivo heredado pasa por la validación y la
+normalización de la sección 9; los colores que no sean hexadecimales válidos se
+sustituyen por un color neutro y se reportan.
+8. Formato de archivo propio .crostep: especificación, cifrado y
+firma
+.crostep es un contenedor binario con encabezado autenticado, bloques cifrados con
+AES-256-GCM, datos en CBOR canónico, manifiesto con huellas SHA-256 y firma Ed25519
+del autor; puede ser abierto y firmado (para patrones gratuitos) o sellado con contraseña
+(para borradores y patrones de pago), y solo contiene datos, nunca código.
+8.1 Objetivos del formato
+Campo del prototipo (JSON v1 y v2) Campo del modelo 3.0
+instrucciones[].tipo_punto (por ejemplo
+“Punto Bajo (pb)”)
+stitchId (por ejemplo “sc”), con una tabla de
+equivalencias de los 13 nombres
+instrucciones[].cantidad, colorId count, colorRef
+instrucciones con elementos y repeticiones Instrucción de tipo Grupo
+piezaActivaId Se descarta (estado de interfaz)
+Formato v1 con “vueltas” en la raíz Una pieza “Pieza importada” con esas
+vueltas
+Objetivo Cómo se logra
+Confidencialidad opcional Cifrado autenticado con clave derivada de una
+contraseña
+Integridad Etiqueta de autenticación por bloque, manifiesto
+con hashes y firma global
+Autoría verificable Firma Ed25519 y huella de la clave pública del autor
+Resistencia a archivos hostiles Límites duros, formato binario estricto, validación
+por etapas, sin rutas ni nombres de archivo
+internos
+Sin ejecución El contenedor solo admite tipos de entrada de una
+lista cerrada de datos
+Compacto y rápido CBOR, compresión y bloques de tamaño fijo
+40 / 101
+
+8.2 Familia de archivos
+Todos comparten el mismo contenedor; solo cambia el tipo declarado en el encabezado.
+Los tipos MIME no están registrados oficialmente; se usan como identificadores propios.
+8.3 Modos de uso
+Objetivo Cómo se logra
+Evolución Número de versión, suite criptográfica por
+identificador, extensiones marcadas como críticas
+o ignorables
+Portátil Mismo archivo en Android, PWA y escritorio
+Extensión Contenido Tipo MIME propuesto
+.crostep Un proyecto completo (patrón, medios,
+ensamble, diseño de PDF)
+application/vnd.crostep
+.crostpl Plantilla de proyecto o de PDF application/vnd.crostep.template
+.crostlib Biblioteca de hilos y puntos personalizados application/vnd.crostep.library
+.crostid Identidad pública del autor (clave pública y
+perfil); la versión con clave privada va
+sellada con contraseña
+application/vnd.crostep.identity
+Modo Cifrado Firma Uso típico
+A. Abierto
+firmado
+No Sí Patrón gratuito;
+cualquiera lo abre y
+puede comprobar quién
+lo creó
+B. Sellado Sí, con contraseña Sí, dentro del
+contenido cifrado
+Respaldo privado,
+borrador, patrón de pago
+entregado con su
+contraseña
+C. Copia de
+comprador
+Sí, con contraseña
+única por comprador
+Sí, con identificador
+del comprador
+Venta directa con
+trazabilidad (sección 8.8)
+D. Borrador
+local
+Opcional No Respaldo rápido del
+propio usuario
+41 / 101
+
+8.4 Estructura del contenedor
+Todos los números se guardan en orden de bytes fijo (big-endian).
+8.5 Encabezado
+Orden Campo Tamaño Descripción
+1 Firma de tipo
+(magic)
+8 bytes Secuencia fija que identifica el
+formato y detecta corrupción por
+transferencias de texto
+2 Versión del
+contenedor
+2 bytes Versión mayor y menor
+3 Banderas 2 bytes Cifrado, firma, compresión; los
+bits no definidos deben ser cero
+4 Longitud del
+encabezado
+4 bytes Máximo 4 096
+5 Encabezado Variable CBOR canónico con los campos
+de 8.5
+6 Bloques de datos Variable Secuencia de bloques; cada uno
+con longitud de 4 bytes (máximo
+1 MiB) y contenido cifrado o claro
+con etiqueta
+7 Bloque final Variable Marcado como final; permite
+detectar truncamiento
+8 Bloque de firma 64 bytes más
+identificador de clave
+Firma Ed25519 sobre el resumen
+del encabezado y del manifiesto
+(en modo abierto, en claro)
+9 Pie 8 bytes Longitud total esperada
+Campo Contenido Regla
+type Proyecto, plantilla, biblioteca o
+identidad
+Lista cerrada
+suite Identificador de suite criptográfica
+(1 = Argon2id, AES-256-GCM, HKDFSHA-256, Ed25519, SHA-256)
+Desconocida = rechazo
+42 / 101
+
+El encabezado completo se usa como datos autenticados adicionales (AAD) en el cifrado
+de cada bloque; modificarlo invalida todo el archivo.
+8.6 Suite criptográfica 1
+Campo Contenido Regla
+kdf Parámetros de Argon2id: memoria,
+iteraciones, paralelismo, sal de 16
+bytes
+Rangos permitidos en 8.6
+noncePrefix 4 bytes aleatorios Único por archivo
+chunkSize Tamaño de bloque en bytes Entre 64 KiB y 1 MiB
+compression Ninguna o deflate Lista cerrada
+created Fecha y hora Informativo
+meta Título, nombre del autor, huella de
+clave, número de piezas, tamaño
+estimado
+Opcional en modo sellado (el autor
+decide si es visible sin contraseña)
+critical Lista de extensiones que el lector
+debe entender
+Desconocida = rechazo
+ignorable Extensiones opcionales Desconocida = se ignora
+Elemento Especificación
+Derivación de clave desde contraseña Argon2id (RFC 9106). Valor por defecto: 64 MiB de
+memoria, 3 iteraciones, paralelismo 1, sal aleatoria
+de 16 bytes, salida de 32 bytes. Rango aceptado al
+leer: de 19 a 256 MiB y de 1 a 10 iteraciones; fuera
+del rango se rechaza para evitar agotamiento de
+memoria
+Subclaves HKDF-SHA-256 a partir de la clave maestra, con
+etiquetas distintas para cifrado, autenticación del
+encabezado y respaldo
+Cifrado de bloques AES-256-GCM con etiqueta de 128 bits
+Nonce 12 bytes: prefijo aleatorio de 4 bytes por archivo y
+contador de 8 bytes por bloque; nunca se repite
+con la misma clave porque cada archivo usa sal y
+clave nuevas
+43 / 101
+
+La suite está identificada por número para poder añadir una suite 2 (por ejemplo, con
+XChaCha20-Poly1305 o criptografía poscuántica) sin romper los archivos existentes.
+8.7 Identidad del autor y claves de firma
+1. La primera vez que se firma un patrón, la app genera un par de claves Ed25519 en el
+dispositivo.
+2. La clave privada se guarda en el almacén seguro del sistema (Android Keystore
+mediante un complemento de Capacitor); en la PWA se guarda cifrada con una clave
+no extraíble o, si el navegador no lo permite, protegida con contraseña.
+3. La huella de la clave pública (SHA-256, mostrada en 8 grupos de 4 caracteres) aparece
+en el perfil, en el PDF y en la pantalla de importación.
+4. Respaldo de identidad: se exporta un .crostid sellado con contraseña que contiene la
+clave privada; sin él, perder el teléfono significa perder la identidad.
+5. Modelo de confianza: confianza en el primer uso, con lista de autores de confianza y
+comparación manual de huellas. No se usa una autoridad certificadora porque implica
+costos.
+6. Rotación: una clave nueva se acompaña de una declaración firmada con la clave
+anterior que la avala.
+Elemento Especificación
+Datos asociados (AAD) Resumen del encabezado, índice del bloque y
+marca de bloque final; impiden reordenar, duplicar
+o truncar
+Hash SHA-256 para manifiesto, medios y huella de clave
+Firma Ed25519 (RFC 8032)
+Aleatoriedad Generador criptográfico del sistema operativo,
+nunca Math.random
+Política de contraseña Mínimo de 10 caracteres y máximo de 128, sin
+reglas de composición, con comparación contra
+una lista local de contraseñas comunes y
+generador de frase de contraseña sin conexión,
+siguiendo las recomendaciones de NIST SP 800-
+63B
+Recuperación No existe. Si se olvida la contraseña, el contenido
+no se puede recuperar; la app lo advierte antes de
+sellar
+44 / 101
+
+7. Revocación: si la clave se compromete, el autor publica un aviso firmado en sus
+canales; los usuarios pueden marcar la clave como no confiable en su lista local.
+Limitación honesta: la firma prueba que el archivo lo creó quien posee la clave y que no se
+alteró; no prueba que esa persona sea quien dice ser fuera de la aplicación.
+8.8 Venta y protección del contenido
+Sin servidor, no es posible impedir que alguien que abrió un patrón lo copie. CROSTEP
+ofrece medidas de disuasión y trazabilidad, no un candado absoluto.
+8.9 Contenido del archivo (carga útil)
+Medida Qué hace Límite
+Sellado con contraseña
+por comprador
+La app genera una copia con
+una contraseña única para
+cada compra
+El comprador puede compartir
+contraseña y archivo
+Identificador de
+comprador firmado
+El encabezado lleva un código
+de compra firmado por el
+autor
+Un editor puede quitarlo si
+abre y reexporta sin firma
+Marca de agua en PDF Texto visible discreto y
+metadatos con el código de
+compra
+No impide capturas
+Licencia embebida La licencia aparece en el
+archivo y en el PDF
+Es contractual, no técnica
+Clave de licencia de
+plataforma
+Se aprovecha la protección y
+las descargas de la tienda de
+venta
+Depende de la tienda
+Entrada Tipo Contenido
+manifest Obligatoria Lista de entradas con identificador, tipo, tamaño,
+SHA-256 y formato
+pattern Obligatoria Proyecto en CBOR canónico según el modelo 3.0
+media 0 a 60 Imágenes WebP, JPEG o PNG
+thumbnail 0 o 1 Miniatura de hasta 256 px
+pdfAssets 0 a 10 Logotipo y fuentes con licencia permitida
+45 / 101
+
+No existen nombres de archivo ni rutas dentro del contenedor: cada entrada se identifica
+por un número. Se descartan por completo las entradas de tipos que no estén en esta lista
+cerrada.
+8.10 Proceso de importación
+El proceso corre en un worker aislado; cualquier fallo en cualquier etapa descarta el
+archivo y no deja datos parciales.
+1. Comprobar el tamaño del archivo (máximo 50 MB) y que el contenido llegue por un
+identificador de contenido, no por una ruta arbitraria.
+2. Leer la firma de tipo, la versión y las banderas; rechazar bits desconocidos.
+3. Leer y decodificar el encabezado con CBOR estricto: sin claves duplicadas, sin
+etiquetas no permitidas, profundidad máxima de 12.
+4. Comprobar la suite y que los parámetros de derivación estén dentro de rango.
+5. Si está sellado, pedir la contraseña; derivar la clave con límite de tiempo y memoria.
+6. Descifrar bloque por bloque, verificando la etiqueta de cada uno antes de usar su
+contenido; llevar la cuenta total de bytes.
+7. Descomprimir en flujo con tope de salida (200 MB y relación máxima 100 a 1).
+8. Decodificar el manifiesto y comprobar que los hashes y tamaños coincidan con las
+entradas.
+9. Validar el proyecto contra el esquema: tipos, rangos, longitudes, enumeraciones,
+campos desconocidos.
+10. Validar la semántica: referencias existentes, sin ciclos en el ensamble, conteos dentro
+de límites, colores válidos, URLs solo https.
+11. Validar los medios: comprobar el formato real por su contenido (no por la extensión),
+límites de dimensiones y de píxeles, decodificar con un decodificador seguro y
+reencodificar para eliminar metadatos (ubicación, datos de cámara) y cualquier carga
+incrustada.
+12. Verificar la firma y calcular la huella; clasificarla como de confianza, desconocida,
+cambiada respecto de un autor conocido, o inválida.
+13. Mostrar la pantalla de vista previa de importación con el resumen y las advertencias.
+14. Solo si el usuario acepta, escribir todo en una única transacción de base de datos, con
+identificadores nuevos si hay conflicto.
+Entrada Tipo Contenido
+signatureInfo Opcional Datos del autor y de la clave
+46 / 101
+
+8.11 Proceso de exportación
+1. Validar el modelo y mostrar errores pendientes.
+2. Reencodificar medios y calcular hashes.
+3. Serializar a CBOR canónico, construir el manifiesto y comprimir.
+4. Si es sellado, derivar la clave y cifrar por bloques.
+5. Firmar el resumen del encabezado y del manifiesto.
+6. Escribir en un archivo temporal, releerlo, verificarlo por completo y solo entonces
+moverlo al destino elegido.
+7. Registrar la exportación en el historial del proyecto, sin guardar contraseñas.
+8.12 Extensibilidad y compatibilidad
+Versión mayor distinta: se rechaza con instrucción de actualizar. Versión menor mayor:
+se abre si no hay extensiones críticas desconocidas.
+Las nuevas funciones se añaden como extensiones ignorables o críticas.
+Cada versión publicada conserva sus archivos de prueba para comprobar
+compatibilidad hacia atrás.
+8.13 Exportaciones legibles y portabilidad
+Para el derecho de portabilidad y la interoperabilidad se ofrece, aparte, una exportación
+legible de los datos del usuario (JSON y CSV) y las imágenes originales. No es el formato
+principal. En las celdas CSV que empiecen por =, +, - o @ se antepone un carácter que
+evita que las hojas de cálculo las interpreten como fórmulas (inyección de fórmulas).
+8.14 Asociación de archivos
+Plataforma Mecanismo
+Android Filtro de intención para ver archivos .crostep por
+tipo MIME y extensión; solo se acepta lectura por
+identificador de contenido; la app no solicita
+acceso amplio al almacenamiento
+Escritorio (Chrome) Manejo de archivos de la PWA
+iOS (PWA) No admite asociación; se usa el selector de
+archivos
+47 / 101
+
+8.15 Por qué no JSON ni ZIP simple
+8.16 Pruebas de conformidad del formato
+Vectores de prueba oficiales: archivos válidos de cada modo y versión con sus
+resultados esperados.
+Banco de archivos hostiles: encabezados gigantes, parámetros de Argon2 extremos,
+bloques truncados, etiquetas alteradas, manifiestos con hashes falsos, entradas
+desconocidas, CBOR con claves duplicadas, medios disfrazados, relación de
+compresión extrema.
+Pruebas de propiedades: cualquier proyecto válido exportado e importado vuelve
+idéntico; cualquier alteración de un solo bit se detecta.
+Fuzzing continuo del lector con entradas aleatorias y mutadas.
+9. Ciberseguridad: amenazas, defensas contra archivos maliciosos
+y normativas
+La regla central es que ningún dato que venga de fuera (archivo, texto pegado, imagen,
+respuesta de una tienda) se confía, se inserta como HTML ni se ejecuta; todo pasa por una
+puerta de entrada única con límites, validación estricta y aislamiento en un worker, y la
+aplicación se endurece según OWASP MASVS, NIST y los RFC de criptografía y OAuth.
+Aspecto JSON suelto ZIP con JSON Contenedor
+.crostep
+Confidencialidad No Cifrado ZIP débil o
+no estándar
+AES-256-GCM
+Integridad No CRC, no
+criptográfico
+Etiquetas y firma
+Autoría No No Ed25519
+Riesgo de rutas
+peligrosas (zip-slip)
+No aplica Sí No hay rutas
+Bombas de
+descompresión
+No Sí Topes por flujo y
+por relación
+Campos duplicados o
+ambiguos
+Interpretaciones
+distintas
+Igual CBOR canónico
+estricto
+Tamaño Grande Medio Compacto
+48 / 101
+
+9.1 Modelo de amenazas
+Activo Por qué importa
+Patrones del usuario Trabajo creativo y fuente de ingresos
+Clave privada de firma Permite suplantar al autor
+Contraseñas de sellado Protegen contenido de pago
+Tokens de tiendas Dan acceso a la cuenta de venta
+Dispositivo y datos personales La app no debe filtrar ubicación, fotos ni contactos
+Reputación del autor Un archivo malicioso firmado con su nombre daña
+su marca
+Actor Capacidad Objetivo
+Autor de un archivo
+malicioso
+Crea .crostep o PDF o
+imágenes manipulados
+Ejecutar código, robar
+datos, bloquear la app
+Comprador que
+redistribuye
+Tiene un archivo legítimo Copiar y revender
+Suplantador Crea una identidad parecida Hacerse pasar por un autor
+conocido
+Atacante de red Intercepta tráfico en redes
+públicas
+Robar tokens o alterar
+descargas
+Atacante de cadena de
+suministro
+Compromete una
+dependencia
+Insertar código en la app
+Persona con acceso físico
+al teléfono
+Desbloqueado o prestado Leer o exportar proyectos
+Aplicación maliciosa en el
+mismo teléfono
+Envía intents o lee copias Abrir archivos falsos o
+extraer datos
+49 / 101
+
+9.2 Catálogo de ataques por archivo y defensa
+Ataque Cómo se manifestaría Defensa en
+CROSTEP
+Prueba
+Inyección de script
+(XSS almacenado)
+Un nombre de hilo o
+pieza con etiquetas o
+atributos que se
+insertan en la interfaz
+Nunca se usa
+innerHTML ni
+inserción de HTML
+crudo; el texto se
+muestra como nodo
+de texto; el
+framework escapa
+por defecto;
+prohibido el HTML
+crudo del
+framework; reglas de
+lint que lo bloquean
+Casos con cargas
+XSS conocidas en
+cada campo
+Inyección por estilos Un color como “red;
+background:url(...)”
+Los colores son
+enteros de 24 bits;
+se convierten a texto
+hexadecimal fijo en
+la interfaz
+Pruebas de
+propiedades
+Contaminación de
+prototipos
+Claves como proto,
+constructor o
+prototype
+Decodificador CBOR
+que no crea objetos
+con prototipo;
+esquema con lista de
+claves permitidas;
+estructuras sin
+prototipo
+Banco hostil
+Deserialización
+insegura
+Tipos que reviven
+objetos o funciones
+Solo tipos de datos
+simples; ninguna
+etiqueta CBOR salvo
+las permitidas; no
+hay eval, Function ni
+importación
+dinámica de datos
+Auditoría de
+código y lint
+Bomba de
+descompresión
+Un archivo pequeño
+que se expande a
+gigabytes
+Descompresión en
+flujo con tope
+absoluto y de
+relación; cancelación
+al superar
+Archivo de 1 000 a
+1
+50 / 101
+
+Ataque Cómo se manifestaría Defensa en
+CROSTEP
+Prueba
+Agotamiento de
+recursos
+10 millones de puntos,
+anidamiento extremo,
+miles de piezas
+Límites del modelo
+(7.3) comprobados
+antes de construir
+nada; generación 3D
+con tope de
+instancias
+Archivos al límite
+y por encima
+Agotamiento por
+derivación de clave
+Parámetros de Argon2
+enormes en el
+encabezado
+Rango permitido;
+tiempo máximo;
+aviso al usuario
+Encabezados
+extremos
+Denegación por
+expresiones
+regulares (ReDoS)
+Texto que bloquea un
+analizador
+Analizador propio sin
+retroceso;
+longitudes máximas
+Fuzzing del
+analizador
+Rutas peligrosas
+(zip-slip)
+Entradas con ../ No existen nombres
+de archivo ni rutas
+dentro del
+contenedor
+Diseño
+Archivos políglotas Un archivo que es a la
+vez imagen y otra cosa
+Se identifica el tipo
+por contenido; se
+reencodifica toda
+imagen; se
+descartan datos
+extra
+Corpus de
+políglotas
+Imágenes
+malformadas
+Fallos en
+decodificadores
+Decodificación con
+las API del
+navegador dentro
+del worker, límites de
+dimensiones (por
+ejemplo 8 000 px y
+40 megapíxeles);
+fallo = descarte
+Corpus de
+imágenes
+dañadas
+SVG con scripts Un SVG como imagen
+o icono personalizado
+No se aceptan SVG
+de usuario; los
+símbolos propios son
+parte de la app
+Prueba de
+rechazo
+Fuga de privacidad
+en fotos
+Coordenadas GPS y
+datos de cámara
+Reencodificación
+que elimina
+metadatos
+Prueba con foto
+geoetiquetada
+51 / 101
+
+Ataque Cómo se manifestaría Defensa en
+CROSTEP
+Prueba
+URLs peligrosas Enlaces javascript:,
+data:, file:
+Solo https; mostrar
+el dominio real antes
+de abrir; abrir en el
+navegador del
+sistema
+Banco de URLs
+Suplantación con
+caracteres Unicode
+Nombres con
+caracteres de
+dirección inversa o
+letras parecidas
+Eliminación de
+controles
+bidireccionales;
+aviso de caracteres
+mezclados; la
+identidad se muestra
+siempre con su
+huella
+Casos de
+homoglifos
+Suplantación de
+autor
+Un archivo con el
+nombre de otro autor
+La confianza se basa
+en la huella, no en el
+nombre; aviso si el
+nombre coincide con
+un autor conocido
+pero la clave no
+Prueba de
+escenario
+Degradación de
+suite
+Forzar un algoritmo
+antiguo
+La suite va
+autenticada; las
+suites obsoletas se
+rechazan
+Prueba
+Reutilización de una
+versión antigua
+Presentar una versión
+vieja de un patrón
+Número de revisión
+y fecha firmados;
+aviso si existe una
+versión más nueva
+en la biblioteca
+Prueba
+Truncamiento o
+reordenamiento de
+bloques
+Cortar el final o mover
+bloques
+AAD con índice y
+marca de bloque
+final; pie con
+longitud total
+Pruebas de
+mutación
+Desbordamientos de
+enteros
+Longitudes enormes Lectura con límites
+en cada longitud
+antes de reservar
+memoria
+Fuzzing
+52 / 101
+
+Ataque Cómo se manifestaría Defensa en
+CROSTEP
+Prueba
+Inyección en PDF Texto que se
+interpreta como
+acciones o enlaces
+El generador nunca
+emite JavaScript,
+lanzamientos ni
+acciones
+automáticas; el texto
+se codifica como
+contenido, no como
+estructura; los
+enlaces son
+anotaciones https
+explícitas
+Inspección del
+PDF generado
+Inyección de
+fórmulas en CSV
+Celdas que comienzan
+con = + - @
+Prefijo de
+neutralización
+Prueba
+Inyección de intents
+en Android
+Otra app llama a
+componentes internos
+Componentes no
+exportados salvo el
+que abre archivos;
+validación de acción,
+tipo y esquema
+Pruebas con adb
+Secuestro de
+redirección OAuth
+Otra app intercepta el
+código de autorización
+PKCE, estado
+aleatorio y enlaces
+de aplicación
+verificados (RFC
+8252 y RFC 7636)
+Pruebas de flujo
+Robo de sesión por
+XSS
+Un script lee tokens
+guardados
+Los tokens no viven
+en localStorage; van
+al almacén seguro
+del sistema; CSP
+estricta
+Revisión
+Cadena de
+suministro
+Dependencia
+comprometida
+Política de pocas
+dependencias,
+archivos de bloqueo,
+escaneo, sin scripts
+de instalación,
+atestación de
+compilación
+Auditoría en CI
+53 / 101
+
+9.3 Reglas de codificación segura (obligatorias)
+1. Todo dato externo entra por el módulo de formato o por el analizador; ningún otro
+módulo lee archivos ni texto externo directamente.
+2. Prohibido: innerHTML, outerHTML, insertAdjacentHTML, document.write, el HTML
+crudo del framework, eval, new Function, setTimeout con texto, importación dinámica
+de rutas calculadas con datos.
+3. Toda cadena visible se muestra como texto; los atributos se asignan porAPI, no por
+concatenación.
+4. Validación por lista de permitidos (allowlist) en esquema y semántica; los errores
+rechazan, no corrigen en silencio.
+5. Estructuras creadas desde datos externos sin prototipo y, cuando sea posible,
+congeladas.
+6. Cada límite numérico se comprueba antes de reservar memoria o iterar.
+7. Nunca registrar contraseñas, claves, tokens ni contenido de patrones en consola o
+reportes de error.
+8. Mensajes de error al usuario sin rutas ni detalles internos.
+9. Criptografía solo con las bibliotecas indicadas; prohibido implementar algoritmos
+propios.
+10. Comparación de secretos y firmas con rutinas de tiempo constante de la biblioteca.
+11. Toda operación costosa con cancelación y tiempo máximo.
+12. Toda dependencia nueva requiere justificación escrita: qué hace, tamaño, licencia,
+mantenimiento y alternativa sin dependencia.
+Ataque Cómo se manifestaría Defensa en
+CROSTEP
+Prueba
+Copia de seguridad
+extraíble
+Respaldos de Android
+que exponen datos
+Respaldo automático
+del sistema
+desactivado para
+datos sensibles
+Revisión del
+manifiesto
+Intercepción de red Tráfico en Wi-Fi
+pública
+Solo HTTPS; sin
+tráfico en claro; sin
+autoridades
+certificadoras de
+usuario
+Pruebas con
+proxy
+54 / 101
+
+9.4 Política de seguridad de contenido (CSP)
+La aplicación declara una CSP estricta: solo scripts propios (sin scripts en línea ni de
+terceros), WebAssembly permitido solo para la derivación de claves, estilos propios,
+imágenes propias, de blob y de datos, conexiones de red únicamente a la lista explícita de
+dominios de las integraciones, sin objetos incrustados, sin etiqueta base, formularios solo
+hacia sí misma, sin marcos incrustantes, y Trusted Types exigidos para cualquier
+asignación a destinos de script. En la app Capacitor se aplica por etiqueta meta; para la
+PWA conviene alojarla donde se puedan definir cabeceras HTTP (por ejemplo, un servicio
+de páginas estáticas con archivo de cabeceras), porque algunas directivas no funcionan
+por etiqueta meta. Las librerías se empaquetan en la propia app; si alguna vez se usa un
+recurso externo, se fija con integridad de subrecurso (SRI).
+9.5 Endurecimiento de Android
+Área Medida
+Manifiesto Copias de seguridad automáticas desactivadas o
+con reglas que excluyan datos sensibles; tráfico en
+claro desactivado; configuración de seguridad de
+red sin certificados de usuario; todos los
+componentes no exportados salvo la actividad que
+abre archivos
+Permisos Solo internet. Sin acceso amplio al almacenamiento:
+se usan el selector de archivos del sistema y el
+selector de fotos. Sin ubicación, contactos ni
+micrófono salvo el control por voz opcional
+WebView Acceso a archivos desactivado, acceso universal
+desactivado, navegación restringida al origen de la
+app, navegación segura activada, sin interfaces de
+JavaScript propias salvo las de Capacitor
+Pantallas sensibles Bandera de pantalla segura en introducción de
+contraseñas y respaldo de claves (evita capturas y
+vista previa en recientes)
+Superposiciones Filtrado de toques cuando otra ventana cubre la
+app (tapjacking) en acciones destructivas
+Código Minificación y ofuscación con R8; no se guarda
+ningún secreto en el APK
+Actualizaciones Versión mínima del sistema aceptada y nivel de API
+objetivo actual
+55 / 101
+
+9.6 Privacidad por diseño
+Sin anuncios, sin SDK de seguimiento, sin identificadores de publicidad. Función “Borrar
+todos mis datos” que elimina proyectos, claves, tokens y ajustes. Aviso de privacidad claro
+y breve dentro de la app y en el repositorio.
+9.7 Cuentas de tiendas y credenciales
+CROSTEP no guarda nombres de usuario y contraseñas de tiendas. Usa OAuth 2.0 con
+PKCE en el navegador del sistema (sección 12) y guarda solo tokens de acceso de corta
+duración y de refresco en el almacén seguro. Si una tienda no ofrece interfaz de
+programación, la app abre su sitio en el navegador del sistema, donde el navegador
+administra su propia sesión y sus contraseñas.
+Área Medida
+Enlaces Enlaces de aplicación verificados para la
+redirección de OAuth
+Dato Dónde vive Sale del dispositivo
+Patrones,
+imágenes, hilos
+Almacenamiento local Solo si el usuario exporta o publica
+Perfil de autor Local Solo dentro de los archivos que él
+firma
+Claves Almacén seguro Nunca (solo respaldo cifrado
+elegido por el usuario)
+Tokens de
+tiendas
+Almacén seguro Solo hacia la tienda
+correspondiente
+Uso de la app Ninguna telemetría por defecto No
+Informes de fallos Archivo local que el usuario puede
+enviar manualmente
+Solo si lo decide
+56 / 101
+
+9.8 Almacenamiento de secretos
+9.9 Seguridad de la cadena de suministro y de la compilación
+1. Archivos de bloqueo con versiones y hashes; instalación con congelación del archivo
+de bloqueo.
+2. Scripts de instalación de dependencias desactivados, con una lista corta de
+excepciones justificadas.
+3. Análisis de dependencias con OSV-Scanner y alertas de GitHub; revisión de licencias.
+4. Análisis estático con Semgrep y CodeQL (gratuito para repositorios públicos);
+búsqueda de secretos con Gitleaks.
+5. Verificación en dos pasos obligatoria en GitHub; protección de la rama principal;
+commits firmados.
+6. Lista de materiales de software (SBOM, formato CycloneDX) en cada versión.
+7. Atestación de origen de la compilación con las funciones gratuitas de GitHub para
+repositorios públicos, y suma SHA-256 publicada junto al APK.
+8. Revisión manual de cada actualización de dependencia de seguridad crítica
+(criptografía, PDF, 3D).
+9.10 Normativas y estándares aplicados
+Esta tabla es una guía de diseño y no constituye asesoría legal; las normas y leyes se
+deben verificar en su versión vigente antes de publicar.
+Plataforma Mecanismo Alternativa
+Android Android Keystore a través de un
+complemento de almacenamiento
+seguro de Capacitor
+Cifrado con clave del Keystore sobre
+las preferencias
+PWA Clave no extraíble de Web Crypto
+guardada en IndexedDB para cifrar los
+secretos locales
+Contraseña del usuario como clave
+de protección
+Estándar o norma Ámbito Cómo se aplica
+OWASP MASVS
+(verificación de seguridad
+de aplicaciones móviles)
+Almacenamiento,
+criptografía, autenticación,
+red, plataforma, código,
+privacidad
+Meta: cumplir el nivel básico
+completo y los controles
+adicionales de
+almacenamiento y
+criptografía
+57 / 101
+
+Estándar o norma Ámbito Cómo se aplica
+OWASP MASTG Guía de pruebas móviles Lista de pruebas antes de
+cada versión
+OWASP Mobile Top 10 y
+OWASP Top 10
+Riesgos más comunes Mapa de amenazas contra el
+catálogo 9.2
+OWASP ASVS Verificación de aplicaciones
+web
+Para la PWA y el manejo de
+entrada
+OWASP Cheat Sheets (XSS,
+deserialización,
+almacenamiento de
+contraseñas, carga de
+archivos)
+Buenas prácticas puntuales Fuente de reglas de 9.3
+CWE Top 25 Debilidades de software Lista de revisión del código
+NIST SP 800-63B Guía de contraseñas Política de 8.6
+NIST SP 800-38D y FIPS 197 AES-GCM yAES Cifrado de bloques
+FIPS 180-4 y FIPS 186-5 SHA-256 y firmas de curva
+de Edwards
+Hash y firma
+RFC 9106 Argon2 Derivación de claves
+RFC 5869 HKDF Subclaves
+RFC 8032 Ed25519 Firma
+RFC 8949 CBOR (codificación
+determinista)
+Serialización
+RFC 6749, RFC 7636, RFC
+8252 y RFC 9700
+OAuth 2.0, PKCE, OAuth para
+aplicaciones nativas y
+buenas prácticas actuales
+Inicio de sesión en tiendas
+WCAG 2.2 nivel AA Accesibilidad Sección 16
+ISO/IEC 27001 y 27002 Gestión de seguridad de la
+información
+Solo como referencia de
+controles; no se busca
+certificación
+Ley de protección de datos
+personales vigente en
+México (LFPDPPP)
+Privacidad en México Aviso de privacidad,
+minimización y derechos de
+los titulares; verificar el
+texto vigente
+58 / 101
+
+9.11 Divulgación de vulnerabilidades y respuesta a incidentes
+1. El repositorio incluye SECURITY.md con un canal privado (el reporte privado de
+vulnerabilidades de GitHub es gratuito).
+2. Clasificación de gravedad con CVSS y plazo objetivo de corrección: crítica en 7 días,
+alta en 30.
+3. Publicación de una actualización y de una nota de seguridad con créditos si la persona
+lo desea.
+4. Si se compromete la clave de firma de una versión, se revoca y se publica una nueva
+con aviso.
+5. Plan de retirada: la PWA puede forzar actualización; el APK avisa de versiones
+inseguras.
+9.12 Lista de verificación de seguridad antes de cada versión
+Estándar o norma Ámbito Cómo se aplica
+RGPD (Unión Europea) y
+leyes similares
+Privacidad de usuarios
+europeos
+Portabilidad, borrado y
+consentimiento si algún día
+se recogen datos
+Políticas de la tienda de
+aplicaciones (por ejemplo,
+Google Play)
+Declaración de datos,
+permisos, nivel de API
+Revisar antes de publicar
+Derechos de autor y
+licencias de software de
+terceros
+Patrones y dependencias Sección 12.8 y apartado de
+licencias
+Pruebas unitarias, de propiedades y del banco de archivos hostiles en verde.
+Fuzzing del lector de formato sin fallos durante el tiempo acordado.
+Escaneos de dependencias, código estático y secretos sin hallazgos críticos o altos.
+Revisión del manifiesto de Android: permisos, exportaciones, copias de seguridad.
+CSP validada en la compilación final.
+Ningún uso de las funciones prohibidas (búsqueda automática).
+Verificación manual de importación: archivo firmado válido, firma alterada, contraseña
+errónea, archivo truncado.
+Verificación de que no se registran secretos en la consola.
+APK firmado, suma SHA-256 y SBOM publicados.
+Aviso de privacidad y licencias actualizados.
+59 / 101
+
+10. Visor 3D y simulación
+El 3D no usa modelos importados: genera cada pieza a partir del conteo de puntos y de la
+tensión del proyecto, con tres niveles de detalle que se adaptan al rendimiento del
+teléfono, de modo que el modelo siempre coincide con el patrón escrito y pesa casi nada.
+10.1 Qué es y qué no es la simulación
+Es una representación fiel de proporciones, forma y color derivada de los puntos por
+vuelta, la altura de cada punto y la tensión declarada.
+No simula física de tela, caída por gravedad ni deformación por el relleno real; usa un
+factor de relleno aproximado.
+Sirve para detectar errores de conteo, comparar formas y mostrar el resultado al
+comprador, no para garantizar medidas exactas.
+10.2 Generación de geometría por tipo de pieza
+Reglas geométricas de la revolución:
+Tipo Método Notas
+Espiral y vueltas
+cerradas (revolución)
+Un anillo de vértices por
+vuelta con tantos vértices
+como puntos; los anillos de
+distinta cantidad se unen con
+tiras de triángulos
+Es el caso principal y el más
+optimizado
+Hileras planas Cuadrícula de puntos por
+hileras con ancho y alto de
+punto
+Ligera curvatura para evitar el
+aspecto de papel
+Motivos redondos Disco con espiral plana y radio
+creciente
+Los cuadros y hexágonos se
+aproximan con esquinas
+marcadas en 1.0
+Tubos Anillos con extremos abiertos Gorros, mangas
+Óvalos con cadena base Sección elíptica cuyo
+perímetro se reparte entre los
+puntos
+Perfil con dos semicírculos y
+tramo recto
+Accesorios Primitivas pequeñas (esfera,
+disco, cinta, tubo)
+Ojos, botones, listón, bordado
+60 / 101
+
+r_i = \frac{S_i \, w}{2\pi}, \qquad y_{i+1} = y_i + \sqrt{h^2 - (r_{i+1} -
+r_i)^2}
+Donde S es el número de puntos de la vuelta i, w la anchura del punto, r el radio de la
+vuelta, y la altura acumulada y h la altura del punto. La segunda fórmula conserva la
+distancia real entre vueltas medida sobre la superficie; si el cambio de radio iguala o
+supera a h, la vuelta queda en el mismo plano, como ocurre en el disco del inicio de una
+pieza. Cada vuelta se gira una fracción de punto respecto a la anterior para reproducir la
+espiral, y las formas se suavizan con un factor de relleno (entre 1.00 y 1.15) que infla
+ligeramente el perfil.
+10.3 Niveles de detalle
+El nivel se elige automáticamente según el tiempo de cuadro medido durante 2 segundos
+y puede forzarse en Ajustes. Al girar o ampliar se baja temporalmente un nivel para
+mantener la fluidez.
+10.4 Materiales de hilo y texturas
+Nivel Descripción Cuándo se usa Presupuesto
+Bajo Malla suave con mapa de
+normales procedural que
+imita los puntos
+Teléfonos de gama baja,
+rotación rápida,
+miniaturas
+Hasta 30 000 triángulos
+Medio Malla con relieve y color
+por punto
+Uso normal Hasta 120 000 triángulos
+Alto Una instancia de malla por
+punto, con orientación y
+color propios
+Capturas para el PDF y
+teléfonos potentes
+Hasta 60 000 instancias
+y 400 000 triángulos
+Tipo de hilo Aspecto Técnica
+Algodón Mate, punto bien definido Normal map de trenzado,
+rugosidad alta
+Acílico Ligero brillo suave Normal map más suave, brillo bajo
+Lana Mate con ligera pelusa Normal map y ruido de color
+Chenille o
+terciopelo
+Aspecto aterciopelado, punto
+poco definido
+Normal map suave, sombreado de
+borde (sheen)
+61 / 101
+
+Los parámetros de un hilo en el visor son: categoría de grosor (que escala el tamaño del
+punto), color, rugosidad, brillo, pelusa, intensidad del relieve y variación de color. Se
+guardan con el hilo, para que el 3D y el PDF coincidan. Las texturas son un conjunto
+pequeño de mosaicos de 256 por 256 píxeles (no más de 8, menos de 600 KB en total) en
+formato WebP o KTX2.
+10.5 Controles y cámara
+Tipo de hilo Aspecto Técnica
+Mohair o con halo Pelusa visible Capas de pelusa (solo en calidad
+alta)
+Cordón o hilo
+grueso
+Puntos grandes, trenzado
+marcado
+Escala mayor y normal map fuerte
+Metálico o con
+luréx
+Reflejos Paramétrico con metalicidad baja
+Jaspeado o
+degradado
+Variación de color Ruido de color y gradiente a lo
+largo del hilo
+Gesto o control Acción
+Un dedo Girar alrededor del modelo con amortiguación
+Dos dedos Ampliar y reducir (pellizco) y desplazar
+Doble toque Centrar en el punto tocado
+Mantener pulsado Seleccionar la vuelta tocada y mostrarla en la lista
+Control de escala De 0.1 a 10 veces; botón de escala real que usa el
+tamaño calculado en centímetros
+Regla Mide entre dos puntos de la superficie en
+centímetros
+Referencia de tamaño Silueta de una moneda o de una mano para
+comparar
+Rotación automática Plato giratorio con velocidad ajustable
+Vistas predefinidas Frontal, lateral, superior, tres cuartos
+Girar el modelo en su eje Controles de inclinación y giro de la pieza, útiles
+para colocar accesorios
+62 / 101
+
+Las cámaras guardadas (posición, objetivo y campo de visión) se asocian a pasos del
+patrón y a páginas del PDF.
+10.6 Modificación desde el visor
+Cambiar hilo o color: el panel muestra la paleta del proyecto; al tocar un color se
+puede cambiar su tono o su hilo vinculado. Un interruptor indica si el cambio es solo de
+vista previa o se aplica al proyecto.
+Cambiar textura y grosor sin tocar el patrón; el tamaño resultante se recalcula en
+centímetros.
+Resaltar: seleccionar una vuelta, una pieza o un color y atenuar el resto.
+Capas: mostrar u ocultar piezas, accesorios y costuras.
+Marcas de error: las vueltas con errores de conteo se destacan en rojo y se explican al
+tocarlas.
+10.7 Vista de ensamble
+1. El conjunto se construye aplicando las uniones en orden: cada pieza hijo se ubica
+sobre el anclaje de su padre con la rotación, inclinación y escala definidas.
+2. Las piezas simétricas y con cantidad mayor que uno generan sus copias espejo.
+3. La vista explosionada separa las piezas a lo largo de un vector desde el centro del
+conjunto, con un control deslizante.
+4. La animación de armado muestra las uniones en la secuencia definida y puede
+exportarse como imágenes para los pasos.
+5. Los accesorios se dibujan con formas sencillas: ojos de seguridad (media esfera
+brillante con vastago), botones (disco con orificios), listón o cinta (banda siguiendo
+una curva sobre la superficie), fieltro (forma plana), bordado (línea proyectada sobre
+la superficie) y flecos (haz de líneas).
+6. Se comprueba que cada accesorio quede sobre la superficie; si no, se muestra el aviso
+V07.
+10.8 Rendimiento y consumo de energía
+Medida Valor o regla
+Fotogramas por segundo Objetivo de 30 o más en gama media; 60 en alta
+Dibujo bajo demanda Solo se redibuja cuando algo cambia; el bucle se
+detiene si la escena está quieta
+Resolución Relación de píxeles limitada a 2 (1.5 en gama baja)
+63 / 101
+
+10.9 Capturas para PDF y pasos
+Captura a 2 048 px de lado largo, fondo liso, degradado o transparente.
+Captura en lote de las vistas necesarias (frontal, lateral, posterior, superior) y de cada
+paso de armado.
+Las capturas se reencodifican (WebP o PNG) y se almacenan como medios del
+proyecto con su texto alternativo generado a partir de la pieza y la vista.
+10.10 Alternativa sin 3D
+Si el dispositivo no ofrece WebGL 2 o el usuario lo desactiva, el visor muestra el perfil 2D
+de la pieza (silueta del radio por vuelta) y una tabla de dimensiones, y el resto de la
+aplicación sigue completa.
+10.11 Criterios de aceptación del módulo 3D
+Medida Valor o regla
+Sombras Desactivadas por defecto; oclusión ambiental
+simulada con color por vértice
+Luces Una luz hemisférica y una direccional
+Llamadas de dibujo Hasta 80
+Memoria de texturas Hasta 32 MB
+Generación de mallas En un worker, devolviendo buffers transferibles
+Liberación de memoria Se liberan geometrías, materiales y texturas al salir
+de la pestaña
+Pérdida de contexto de dibujo Se detecta y se reconstruye la escena sin perder
+datos
+Calidad adaptable Si el tiempo de cuadro supera el presupuesto
+durante 2 segundos, se baja un nivel; si sobra
+holgura, se sube
+Criterio Medida
+Fidelidad Una esfera de 6 a 36 puntos genera 8 vueltas de
+aumento con la forma esperada; el diámetro
+calculado coincide con la fórmula dentro de un 2 %
+64 / 101
+
+11. Exportación a PDF y editor de plantillas
+El PDF se compone en el dispositivo a partir de bloques ligados a los datos del patrón
+(autor, paleta, materiales, piezas, ensamble, renders 3D), sobre una plantilla base o un
+diseño propio hecho con un editor visual de páginas pensado para el teléfono.
+11.1 Dos caminos de diseño
+En ambos casos el resultado puede guardarse como plantilla propia (.crostpl) para
+reutilizarla en otros proyectos.
+11.2 Información obligatoria y recomendada en el PDF
+Criterio Medida
+Rendimiento 30 fotogramas por segundo en un teléfono de
+gama media con un conjunto de 5 piezas y 8 000
+puntos
+Memoria Menos de 150 MB de memoria del proceso en el
+visor
+Interacción Cambio de color reflejado en menos de 100 ms
+Robustez Prueba con piezas de 0, 1 y 2 000 vueltas sin fallo
+Coherencia El mismo proyecto produce el mismo modelo en
+cada apertura
+Camino Para quién Cómo funciona
+Plantilla
+base
+Quien quiere un resultado
+rápido
+Se elige una plantilla, se ajusta color, fuentes
+y páginas con unos toques y se exporta
+Desde cero Quien quiere identidad
+propia
+Se parte de páginas vacías y se añaden
+bloques de la biblioteca con ayudas de
+diseño
+Elemento Obligatorio Detalle
+Título y portada Sí Nombre, imagen principal (foto o render
+3D), subtítulo
+65 / 101
+
+Elemento Obligatorio Detalle
+Autor Sí Nombre del diseñador o marca, contacto,
+sitio web y huella de la clave de firma
+Fecha y versión Sí Fecha de publicación y número de
+revisión
+Licencia y derechos Sí Qué puede hacer quien compra o
+descarga (uso personal, venta de
+productos terminados con atribución,
+etc.)
+Paleta de hilos Sí Muestra del color, alias (“ColorA”),
+nombre del color, código hexadecimal,
+tipo de hilo vinculado (marca, fibra,
+grosor), metros estimados y madejas
+Materiales y
+herramientas
+Sí Gancho, ojos de seguridad, botones,
+relleno, centímetros de listón, adhesivos
+(pegamento, silicón), fieltro, alambre,
+aguja lanera, marcadores, con cantidades
+y medidas
+Medidas y tensión Sí Tamaño terminado, muestra de tensión
+(puntos y vueltas por 10 cm)
+Abreviaturas y
+terminología
+Sí Lista de los puntos usados con el idioma
+y la terminología (US o UK) y su
+equivalencia
+Instrucciones por pieza Sí Vueltas con conteo final y notas
+Ensamble Si hay más de una
+pieza
+Orden de uniones, colocación de ojos y
+accesorios con medidas y posición
+Imágenes Recomendado Renders 3D por pasos, fotos del trabajo
+terminado
+Esquemas de símbolos Opcional Diagramas por pieza
+Consejos y avisos Opcional Seguridad para niños (ojos de seguridad,
+piezas pequeñas), cuidado y lavado
+Hoja de contador Opcional Casillas para marcar vueltas
+Código QR Opcional Enlace https del autor o de la tienda,
+nunca otros esquemas
+Créditos Opcional Fotografía, revisión técnica, traducción
+66 / 101
+
+11.3 Catálogo de bloques
+Bloque Origen de datos Opciones principales
+Portada Proyecto, autor,
+imagen
+Diseño de imagen, posición del título,
+insignia de dificultad
+Ficha técnica Proyecto Campos visibles, disposición en tabla o
+iconos
+Paleta e hilos Paleta Muestras grandes o compactas, mostrar
+hexadecimal, metros, marca
+Materiales y
+herramientas
+Materiales Agrupar por tipo, casillas para marcar,
+columna de cantidad
+Abreviaturas Puntos usados Con símbolo, con equivalencias US y UK
+Piezas (texto) Piezas Tabla de vueltas o texto corrido, conteos
+a la derecha, repetición comprimida
+Esquema de símbolos Piezas Circular o cuadrícula, tamaño de símbolo
+Ensamble Uniones y
+colocaciones
+Lista numerada con imágenes opcionales
+Paso con imagen Pasos Imagen a un lado o arriba, aviso
+destacado
+Galería 3D Capturas Cuadrícula de 1 a 6 vistas
+Medidas de accesorios Colocaciones Tabla de posiciones y separaciones
+Consejos Texto libre Cuadro de aviso
+Licencia y créditos Licencia Texto estándar o propio
+Hoja de contador Piezas Rejilla de casillas por vuelta
+Lista de compras Materiales Totales con margen
+Texto libre Usuario Negrita, cursiva, listas, enlaces https
+Imagen Usuario Recorte, pie de foto, texto alternativo
+Separador y salto de
+página
+Diseño Mantener bloque junto
+67 / 101
+
+Los bloques de datos se actualizan solos cuando cambia el patrón; los bloques libres
+conservan lo que el usuario escribió.
+11.4 Plantillas incluidas
+Parámetros de plantilla: tamaño de página (A4, Carta, A5, media carta), márgenes,
+tipografía, escala de texto, tema de color derivado de la paleta, encabezado y pie,
+densidad y estilo de tablas.
+11.5 Editor visual de páginas (diseñado para móvil)
+Plantilla Versión Característica
+Clásica 1.0 Texto claro, muy legible, poco color
+Visual 1.0 Imágenes grandes y color tomado de la paleta
+Compacta 1.0 Dos columnas, menos páginas
+Premium de venta 1.5 Portada destacada, galería y página de créditos
+Ahorro de tinta 1.5 Sin fondos de color; muestras de hilo con trama y
+nombre
+Letra grande 1.5 Texto ampliado y alto contraste
+Tarjeta de bolsillo 1.5 Una hoja doblada con lo esencial
+Cuaderno con contadores 1.5 Piezas con casillas de avance
+Zona o herramienta Función
+Tira de páginas Miniaturas desplazables; mantener y arrastrar para
+reordenar; duplicar o eliminar
+Lienzo de página Vista de la página completa con pellizco para
+ampliar; los bloques se ven tal como saldrán
+Biblioteca de bloques Cajón inferior con búsqueda y categorías; tocar
+para añadir
+Propiedades del bloque Hoja inferior: visibilidad de campos, tamaño,
+alineación, borde, color, espaciado
+Diseño automático El motor distribuye los bloques y reparte páginas;
+el usuario puede fijar saltos de página
+68 / 101
+
+Revisión previa (preflight): texto que desborda; imágenes de baja resolución; falta de
+texto alternativo; contraste insuficiente; elementos obligatorios ausentes (autor, licencia,
+paleta, materiales); páginas vacías; enlaces no https; conteos que no coinciden;
+estimación de tinta alta.
+11.6 Canalización de generación
+1. Congelar una copia del proyecto y del diseño.
+2. Generar capturas 3D necesarias en la calidad elegida.
+3. Construir el árbol del documento con los bloques y sus datos.
+4. Medir texto con las fuentes incrustadas, repartir en páginas respetando “mantener
+junto” y evitando líneas viudas.
+5. Dibujar páginas con la biblioteca PDF en un worker, con símbolos de puntos dibujados
+como trazos vectoriales (no como fuentes).
+6. Incrustar subconjuntos de fuentes y convertir imágenes WebP a JPEG o PNG, que son
+los formatos que admite el PDF.
+7. Rellenar metadatos: título, autor, tema, palabras clave, idioma, creador (“CROSTEP”
+con versión), fecha, identificador del patrón y huella de la clave; añadir marcadores
+(outline) por sección y pieza.
+8. Verificar el resultado (número de páginas, tamaño, fuentes) y entregarlo al selector
+de guardado o a compartir.
+11.7 Opciones de exportación
+Zona o herramienta Función
+Estilo global Colores, tipografía, logotipo y fondo; “kit de marca”
+reutilizable
+Ajuste a rejilla Alineación y espaciado consistentes con guías
+Revisión previa Lista de problemas antes de exportar
+Guardar como plantilla Genera un .crostpl con el diseño sin datos del
+proyecto
+Opción Valores
+Alcance Proyecto completo, una o varias piezas, solo
+materiales, hoja de contador, solo ensamble
+Tamaño A4, Carta, A5, media carta
+69 / 101
+
+11.8 Seguridad, accesibilidad y límites honestos del PDF
+El generador no emite JavaScript, acciones de lanzamiento, formularios activos ni
+recursos externos; los únicos vínculos son anotaciones https con la dirección visible.
+El texto del usuario se trata como contenido, nunca como estructura del documento;
+las imágenes se reencodifican.
+Máximo de 200 páginas y 30 MB por PDF.
+La biblioteca elegida no cifra PDF ni genera PDF etiquetado (PDF/UA) en la versión 1.0.
+Para proteger contenido se usa el formato .crostep; para accesibilidad se garantiza
+texto real seleccionable, idioma, título, marcadores, orden de lectura lógico, colores
+identificados por nombre y una exportación alternativa en texto plano.
+La firma digital del PDF (PAdES) queda como mejora para la versión 2.0; mientras
+tanto, la huella del autor impresa y verificable contra el .crostep actúa como sello.
+La paleta siempre identifica cada color con nombre y código, y no solo por tono, para
+personas con daltonismo y para impresión en blanco y negro.
+11.9 Criterios de aceptación del PDF
+Opción Valores
+Calidad de imagen Pantalla (150 ppp, archivo ligero) o impresión (300
+ppp)
+Color Color, escala de grises, ahorro de tinta
+Imágenes Con fotos, con renders 3D, con ambos, ninguna
+Marca de agua Texto discreto con el código de compra (modo
+comprador)
+Idioma de etiquetas fijas Español, inglés
+Adjuntar .crostep Solo en modo abierto; algunos visores advierten
+sobre adjuntos
+Nombre del archivo Se sanea (solo letras, números, espacios y . _ -)
+Criterio Medida
+Velocidad Un PDF de 20 páginas con 6 imágenes se genera en
+menos de 5 segundos en gama media
+Peso Menos de 5 MB para el caso anterior en calidad de
+pantalla
+70 / 101
+
+12. Cuentas, sesiones de tiendas y comercialización
+CROSTEP no tiene tienda ni servidor propios: prepara el paquete de venta y se conecta a
+tiendas de terceros en tres niveles (preparar y abrir, sesión en el navegador del sistema, o
+API con OAuth y PKCE), sin guardar nunca contraseñas, y permite publicar patrones
+gratuitos con la licencia que el autor elija.
+12.1 Principios
+1. Sin cuenta obligatoria en CROSTEP: todo funciona sin registrarse.
+2. Nunca se piden ni se guardan usuario y contraseña de una tienda dentro de la app.
+3. El inicio de sesión ocurre en el navegador del sistema (no en un WebView incrustado),
+como exige la guía para aplicaciones nativas (RFC 8252), para que la app no pueda ver
+credenciales y el usuario pueda verificar la dirección real.
+4. Una app pública no puede guardar secretos de cliente; solo se integran APIs que
+admitan clientes públicos con PKCE. Si una tienda exige secreto de cliente, se queda
+en nivel 0 o 1.
+5. Cada conector es opcional, se puede desconectar y no afecta al resto de la app.
+Criterio Medida
+Compatibilidad Se abre y se imprime bien en Adobe Reader,
+Chrome, el visor de Android y la Vista previa de
+Apple
+Texto Seleccionable y con fuentes incrustadas, incluidos
+acentos y eñes
+Maquetación Sin texto desbordado ni tablas cortadas en la
+batería de pruebas
+Datos Todos los elementos obligatorios de 11.2 presentes
+Seguridad La inspección automática no encuentra acciones,
+scripts ni recursos externos
+71 / 101
+
+12.2 Niveles de integración
+12.3 Tiendas y canales candidatos
+Las capacidades, términos y comisiones de cada plataforma cambian; esta tabla es una
+hoja de ruta y cada conector debe verificarse en la documentación oficial de la tienda
+antes de implementarlo.
+Nivel Nombre Qué hace la app Qué guarda Disponibilidad
+0 Preparar y
+abrir
+Genera el paquete
+de venta, copia
+textos al
+portapapeles y abre
+la página de la
+tienda
+Solo el nombre de la
+tienda y el enlace a
+su página de
+publicación
+Siempre posible
+1 Sesión en
+navegador
+Abre la tienda en el
+navegador del
+sistema, donde la
+persona mantiene
+su sesión y gestor
+de contraseñas
+Nada de
+credenciales; solo el
+registro de qué se
+subió
+Siempre posible
+2 API con
+OAuth
+Crea borradores,
+sube archivos y
+consulta estado
+desde la app
+Tokens en el
+almacén seguro
+Solo en tiendas con
+API adecuada y
+términos que lo
+permitan
+Canal Uso Nivel objetivo Nota
+Etsy Venta de patrones
+digitales
+0 en 1.0; 2 en
+1.5
+Su API admite OAuth
+2.0 con PKCE; el acceso
+comercial puede
+requerir aprobación de
+la aplicación
+Ravelry Comunidad de tejido;
+listado de patrones
+gratuitos y de pago
+0 y 1 Revisar qué permite su
+API pública y sus
+términos para
+diseñadores
+Payhip, Gumroad,
+Ko-fi
+Venta directa de
+descargas digitales
+0 y 1; 2 si la API
+lo admite con
+PKCE
+Verificar comisiones y
+métodos de pago en
+México
+72 / 101
+
+12.4 Flujo de conexión con OAuth (nivel 2)
+1. La persona toca “Conectar tienda” en Taller > Cuenta y tiendas.
+2. La app genera un verificador y un desafío PKCE aleatorios y un valor de estado
+aleatorio.
+3. Abre la página de autorización de la tienda en el navegador del sistema (Custom
+Tabs), mostrando el dominio verdadero.
+4. La persona inicia sesión y autoriza con los permisos mínimos solicitados.
+5. La tienda redirige a un enlace de aplicación verificado (o, si no es posible, a un
+esquema propio) con un código.
+6. La app comprueba el estado, intercambia el código por tokens usando el verificador y
+descarta el verificador.
+7. Los tokens se guardan en el almacén seguro del sistema; el de acceso es de corta
+duración y el de refresco se rota si la tienda lo permite.
+8. La pantalla muestra “Conectado como…”, permisos concedidos, fecha de caducidad y
+los botones Desconectar y Revocar.
+9. Al desconectar se borran los tokens y se llama al punto de revocación de la tienda si
+existe.
+Casos de error: usuario cancela, estado distinto, código caducado, tienda sin conexión y
+token revocado en la tienda; en todos se muestra un mensaje claro y se permite reintentar.
+Canal Uso Nivel objetivo Nota
+Itch.io Descargas digitales
+con precio libre o fijo
+0 y 1 Alternativa de bajo
+costo para distribuir
+archivos
+LoveCrafts u otros
+mercados de tejido
+Venta de patrones 0 Procedimiento propio
+de cada plataforma
+Hotmart o
+plataformas de
+infoproductos
+Venta en Latinoamérica 0 y 1 Verificar condiciones
+Sitio propio o página
+estática gratuita
+Catálogo propio con
+enlaces de pago de
+terceros
+0 Sin costo de hospedaje
+Redes sociales Promoción 0 Compartir imágenes y
+enlaces
+73 / 101
+
+12.5 Qué significa “guardar el inicio de sesión”
+Con esto la persona puede mantener sus tiendas conectadas sin que CROSTEP conozca
+nunca sus contraseñas.
+12.6 Paquete de venta
+El paquete se entrega como carpeta compartible o archivo ZIP estándar de salida (solo
+para enviar; no se importa nunca ZIP desde fuera).
+Nivel Qué se conserva Quién lo conserva
+0 Nada de la sesión No aplica
+1 La sesión de la tienda en el navegador
+del sistema
+El navegador y su gestor de contraseñas
+2 Tokens de acceso y de refresco La app, cifrados en el almacén seguro del
+sistema; nunca en IndexedDB ni en
+localStorage
+Elemento Contenido
+PDF final Con la plantilla elegida y, si aplica, marca de agua
+del comprador
+Archivo .crostep Opcional, abierto o sellado, para quien quiera
+importarlo a la app
+Imágenes de listado Portada, galería y capturas 3D en las dimensiones
+recomendadas por cada tienda (configurables)
+Texto del listado Título, descripción, características, etiquetas y
+preguntas frecuentes, generados a partir del
+patrón y editables
+Licencia Texto elegido y resumen en lenguaje sencillo
+Mensaje al comprador Agradecimiento, instrucciones de uso y, si aplica, la
+contraseña del sellado
+Precio Precio sugerido por moneda y comisiones
+estimadas
+Lista de verificación Revisión de 12.10
+74 / 101
+
+12.7 Patrones gratuitos y licencias abiertas
+Interruptor “Gratuito” en la pestaña Venta: desactiva marcas de agua y de comprador
+y exporta .crostep abierto firmado y PDF.
+Licencias disponibles: uso personal; uso personal y venta de productos terminados
+con atribución; CC BY; CC BY-NC; CC BY-SA; dominio público; texto personalizado.
+La app genera el texto de pie y el resumen de la licencia en el PDF.
+Opcional (versión 2.0): catálogo comunitario estático en una página gratuita,
+alimentado por solicitudes de incorporación con revisión humana y verificación de
+firma.
+Opción de donación: enlace de apoyo escrito por el autor, siempre https.
+12.8 Derechos de autor y contenido de terceros (guía, no asesoría legal)
+El texto, las imágenes y los diseños de un patrón suelen estar protegidos por
+derechos de autor; las condiciones sobre los objetos tejidos dependen de la licencia
+que el autor declare y de la legislación aplicable.
+La lista de verificación avisa de no usar personajes, marcas o imágenes protegidas sin
+permiso, ni fuentes o fotos sin licencia que permita su uso comercial.
+Las fuentes incluidas en la app son de licencia abierta (OFL) y se pueden incrustar en
+PDF; se documenta la licencia de cada recurso en la pantalla Acerca de.
+Si se importa un patrón ajeno, la app conserva la autoría original y no permite
+reexportarlo con otro autor sin una marca clara de “adaptación”.
+12.9 Libro de ventas local(opcional)
+Registro simple en el dispositivo: fecha, canal, número de pedido de la tienda, código de
+copia, precio, comisión y versión del archivo entregado. No se guardan correos ni datos
+personales de compradores; se exporta como CSV con protección contra inyección de
+fórmulas. Sirve para resolver reclamos y para saber qué versión recibió cada comprador.
+12.10 Lista de verificación antes de publicar
+El proyecto no tiene errores de validación (sección 6.6).
+El conteo de cada pieza fue revisado en el visor 3D.
+Autor, licencia, fecha y versión completos.
+Paleta con nombre, color y tipo de hilo; materiales con cantidades y medidas.
+Terminología declarada (US o UK) con tabla de equivalencias.
+Imágenes propias o con licencia, con texto alternativo.
+Aviso de seguridad infantil si lleva ojos de seguridad o piezas pequeñas.
+75 / 101
+
+12.11 Calculadora de precio
+Entradas: horas de diseño y de pruebas, tarifa por hora deseada, número de ventas
+esperado, comisión y cuota por transacción de la tienda (editables por la persona, porque
+cambian), impuestos aplicables (campo libre) y descuentos. Resultado: precio mínimo
+sugerido, ingreso neto por venta y punto de equilibrio. Es una herramienta de apoyo, no
+asesoría fiscal.
+12.12 Riesgos de la integración comercial
+13. Herramientas adicionales propuestas
+Se proponen 34 herramientas que aprovechan el mismo modelo de datos para ahorrar
+tiempo al tejer, calcular, vender y conservar el trabajo; las de mayor valor y menor esfuerzo
+entran en la versión 1.0, y el resto se reparte entre las versiones 1.5 y 2.0.
+Valor y esfuerzo se califican de 1 (bajo) a 3 (alto). Todas funcionan sin conexión y sin
+ejecutar código de terceros.
+Sin personajes ni marcas con derechos de terceros.
+PDF revisado en la vista previa y en un lector externo.
+Archivo .crostep exportado y verificado tras reimportarlo.
+Precio y comisiones calculados; texto del listado revisado.
+Copia de respaldo del proyecto guardada.
+Riesgo Mitigación
+Una tienda cambia o cierra su API Cada conector está aislado; el nivel 0 siempre
+sigue funcionando
+Rechazo de la aplicación por una tienda Empezar por el nivel 0 y 1; solicitar acceso
+comercial solo cuando haya una versión estable
+Cambios en comisiones Valores editables y sin cifras fijas dentro de la
+app
+Fuga de tokens Almacén seguro, tokens de corta vida,
+revocación y desconexión
+Phishing de falsas páginas de inicio de
+sesión
+Navegador del sistema, dominio visible y lista
+de dominios permitidos por conector
+Copia no autorizada Trazabilidad por comprador y licencias claras
+(sección 8.8)
+76 / 101
+
+13.1 Mientras se teje
+13.2 Cálculo y conversión
+N.º Herramienta Qué hace Valor Esfuerzo Versión
+H01 Contador de vueltas y
+puntos
+Varios contadores con nombre,
+marcadores, vibración y pantalla
+encendida
+3 1 1.0
+H02 Seguimiento de avance por
+pieza
+Marca de la vuelta actual, tiempo
+invertido y porcentaje
+3 1 1.0
+H03 Avisos de cambio de color y
+de relleno
+Recordatorio en la vuelta
+correspondiente
+2 1 1.0
+H04 Control por voz “Siguiente”, “Atrás”, “Repite”; usa el
+reconocimiento de voz del sistema
+2 2 1.5
+H05 Lectura en voz alta del
+patrón
+Voz del sistema para leer la vuelta
+actual
+2 1 1.5
+H06 Recordatorio de pausas Aviso suave para descansar manos y
+vista
+1 1 1.5
+H07 Cuaderno de muestras Registro de muestras de tensión con
+gancho, hilo y medidas
+2 1 1.0
+H08 Seguir un patrón importado Abrir un .crostep ajeno en modo
+Tejiendo sin editarlo
+3 1 1.0
+N.º Herramienta Qué hace Valor Esfuerzo Versión
+H09 Distribuidor de aumentos y
+disminuciones
+Reparte N cambios en M puntos y
+propone la secuencia
+3 1 1.0
+H10 Escalador de patrón Cambia el tamaño final y recalcula
+vueltas y puntos según la tensión
+3 3 1.5
+H11 Sustitución de hilo Sugiere equivalencias por grosor,
+metraje y fibra
+2 2 1.5
+H12 Calculadora de hilo y madejas Metros por color y madejas
+necesarias, con margen
+3 2 1.0
+H13 Calculadora de cadena base Largo de cadena según tensión y
+ancho deseado
+2 1 1.0
+H14 Conversor de terminología US, UK, español de Latinoamérica y
+de España
+3 1 1.0
+H15 Conversor de medidas Centímetros y pulgadas, gramos y
+onzas, ganchos en mm, letras y
+números
+2 1 1.0
+H16 Estimador de relleno Gramos aproximados según volumen
+de la pieza
+2 2 1.5
+77 / 101
+
+13.3 Hilos, color y diseño
+13.4 Publicación y venta
+N.º Herramienta Qué hace Valor Esfuerzo Versión
+H17 Guía de grosores Categorías de hilo con gancho y
+tensión típicos
+2 1 1.0
+N.º Herramienta Qué hace Valor Esfuerzo Versión
+H18 Inventario de hilos Existencias, restante y ubicación 3 2 1.0
+H19 ¿Qué puedo tejer con lo
+que tengo?
+Compara el inventario con los materiales
+de los patrones guardados
+2 2 1.5
+H20 Paleta desde una foto Extrae colores dominantes en el
+dispositivo y sugiere hilos cercanos
+3 2 1.5
+H21 Armonías de color Complementarios, análogos y tríadas a
+partir de un color
+2 1 1.5
+H22 Simulador de daltonismo Vista de la paleta para los tipos más
+comunes
+2 1 1.5
+H23 Imagen a gráfico de tapiz Convierte una imagen en cuadrícula de
+colores con conteo por color
+3 3 2.0
+H24 Catálogo animado de
+puntos
+Animación de cómo se teje cada punto 2 3 2.0
+N.º Herramienta Qué hace Valor Esfuerzo Versión
+H25 Verificador de firmas Comprueba la firma y la huella de un
+.crostep o de un PDF con huella
+3 1 1.0
+H26 Libro de ventas local Registro de copias entregadas por
+comprador
+2 1 1.5
+H27 Calculadora de precio de patrón Margen, comisión y punto de
+equilibrio
+2 1 1.0
+H28 Calculadora de precio de
+producto terminado
+Hilo, relleno, horas y margen de lo
+tejido
+3 1 1.5
+H29 Generador de textos de listado Título, descripción y etiquetas
+desde el patrón
+3 1 1.5
+H30 Etiquetas y tarjetas de cuidado Hoja imprimible con nombre, autor,
+cuidados y código QR https
+2 2 1.5
+H31 Mini sitio de catálogo Exporta un sitio estático para
+publicar gratis en una página de
+GitHub
+2 3 2.0
+78 / 101
+
+13.5 Datos, respaldo y colaboración
+13.6 Lo que no se incluye a propósito
+Sistema de complementos con código de terceros: la ejecución de código ajeno
+rompe el principio de seguridad. La extensibilidad se logra con datos: puntos
+personalizados, plantillas, bibliotecas e iconos.
+Cuentas y nube propias: exigirían servidores y pagos.
+Publicidad y analítica de terceros: contradicen la privacidad.
+Inteligencia artificial en la nube para generar patrones: requiere servicios de pago y
+envía datos fuera; cualquier ayuda de este tipo debe correr en el dispositivo y ser
+opcional.
+14. Rendimiento, optimización y almacenamiento
+La ligereza se garantiza con presupuestos numéricos verificados en cada compilación
+(peso del paquete, arranque, memoria, fotogramas), carga diferida de los módulos
+pesados (3D, PDF, criptografía) y almacenamiento local con respaldos cifrados en la nube
+gratuita que la persona ya tenga.
+14.1 Presupuestos de rendimiento
+N.º Herramienta Qué hace Valor Esfuerzo Versión
+H32 Recordatorio de respaldo Aviso periódico para exportar un
+.crostep sellado a la nube o
+carpeta de la persona
+3 1 1.0
+H33 Transferencia entre dispositivos Envío por archivo o por QR de
+proyectos pequeños
+2 2 1.5
+H34 Importar desde foto o PDF propio
+con reconocimiento de texto
+Convierte un patrón escrito en
+instrucciones estructuradas
+2 3 2.0
+Métrica Presupuesto Cómo se mide
+InstaladorAndroid (APK) Menos de 25 MB Tamaño del archivo en cada
+versión
+JavaScript inicial
+(comprimido)
+Menos de 200 KB Analizador de paquete en la
+integración continua
+Módulo 3D (carga diferida) Menos de 250 KB comprimido Idem
+79 / 101
+
+Si una compilación supera un presupuesto, la integración continua falla y se debe justificar
+o reducir.
+14.2 Técnicas de optimización obligatorias
+Métrica Presupuesto Cómo se mide
+Módulo PDF (carga
+diferida)
+Menos de 350 KB
+comprimido, fuentes aparte
+Idem
+Módulo de criptografía
+(carga diferida)
+Menos de 100 KB comprimido Idem
+Fuentes Menos de 150 KB en total,
+subconjuntos WOFF2
+Revisión de recursos
+Texturas Menos de 600 KB en total Revisión de recursos
+Arranque en frío Menos de 2 s hasta poder
+interactuar (gama media)
+Perfilado en teléfono real
+Registrar y guardar una
+vuelta
+Menos de 100 ms hasta ver el
+resultado
+Prueba de interacción
+Abrir un proyecto de 50
+piezas y 2 000 vueltas
+Menos de 1 s Prueba con proyecto grande
+Memoria en uso normal Menos de 200 MB; menos de
+350 MB con 3D alto
+Perfilado
+Consumo de batería Sin actividad en segundo
+plano; 3D detenido cuando la
+escena está quieta
+Observación y pruebas
+Área Técnica
+Paquete División de código por pestaña; importaciones por
+módulo de Three.js; eliminación de código no
+usado; sin bibliotecas utilitarias grandes
+Interfaz Listas virtualizadas (solo se dibujan las vueltas
+visibles); reactividad de grano fino; evitar redibujar
+la lista completa al cambiar una vuelta
+Cálculo Conteo incremental: al editar una vuelta solo se
+recalcula esa y las siguientes que dependen de ella;
+memorización por vuelta
+80 / 101
+
+14.3 Estrategia de almacenamiento local
+Área Técnica
+Hilos Formato, PDF y mallas pesadas en workers;
+comunicación con buffers transferibles
+Imágenes Reducción al importar (1 600 px), WebP en
+almacenamiento, miniaturas de 256 px y carga
+diferida
+Símbolos Hoja de símbolos SVG única reutilizada con
+referencias
+3D Instancias, niveles de detalle, dibujo bajo demanda,
+calidad adaptable (sección 10.8)
+Fuentes Subconjuntos con solo los caracteres necesarios
+(español, inglés, portugués, francés)
+Arranque Pantalla de esqueleto inmediata, lectura de la
+biblioteca en segundo plano, service worker con
+precarga del núcleo
+Animaciones Solo con transformaciones y opacidad;
+desactivables
+Red Ninguna para uso normal; las llamadas de
+integraciones se hacen bajo demanda
+Aspecto Diseño
+Motor IndexedDB con esquema versionado
+Granularidad Cada proyecto se guarda por partes (datos
+generales, cada pieza, medios), para no reescribir
+todo en cada cambio
+Guardado Diferido 500 ms con una transacción; diario de
+cambios para recuperar tras un cierre inesperado
+Persistencia Se solicita almacenamiento persistente al sistema
+para que no se borre bajo presión de espacio
+Cuota La app muestra el uso y avisa al llegar al 80 % de la
+cuota disponible
+81 / 101
+
+Tamaños de referencia (estimados): un proyecto de 10 piezas sin imágenes ocupa entre 50
+y 300 KB; con 10 fotos reducidas, entre 2 y 5 MB. La cifra real debe medirse con los
+proyectos de prueba.
+14.4 Respaldo y “nube” sin costo
+La aplicación no ofrece almacenamiento en la nube propio. En su lugar:
+1. Respaldo a carpeta elegida: el usuario elige una carpeta (por ejemplo, la de su Google
+Drive o de otra nube gratuita que ya tenga en el teléfono) con el selector de archivos
+del sistema; la app guarda allí copias .crostep sellado y conserva las últimas 5
+versiones.
+2. Cifrado antes de salir: como el archivo ya está cifrado, el proveedor de la nube no
+puede leer los patrones.
+3. Exportación manual: compartir a cualquier destino con el menú del sistema.
+4. Recordatorio: aviso cada 14 días si no hay un respaldo reciente (herramienta H32).
+5. Restauración: desde el mismo selector, con la vista previa de importación.
+En la PWA, donde no hay acceso a carpetas persistentes en todos los navegadores, se usa
+descarga manual y, donde existe, la API de acceso a archivos.
+14.5 Estrategia de la PWA
+Service worker con precarga del núcleo de la aplicación versionado; los datos de
+usuario nunca pasan por la caché del service worker.
+Aviso “Nueva versión disponible” con actualización al reiniciar, nunca en mitad de una
+edición.
+Sin almacenamiento en caché de recursos de terceros.
+Aspecto Diseño
+Integridad Suma de verificación por proyecto, comprobada al
+abrir; si falla se ofrece restaurar la última
+instantánea o el último respaldo
+Modo seguro Si la base de datos no abre, la app arranca en un
+modo mínimo que permite importar un respaldo y
+exportar lo que se pueda leer
+Papelera 30 días; vaciado manual y automático
+Borrado total Elimina bases de datos, claves y tokens, con
+confirmación
+82 / 101
+
+En iOS, advertencia clara de que el almacenamiento del navegador puede ser purgado
+si la app no se usa durante semanas, y recordatorio de respaldos.
+14.6 Medición continua
+15. Distribución y publicación sin costo
+La ruta recomendada sin gastos es publicar primero la PWA en un servicio de páginas
+estáticas gratuito y el APK firmado en GitHub Releases, después solicitar F-Droid, y dejar
+Google Play como paso opcional con pago único; la tienda de Apple se descarta por su
+cuota anual y se sustituye por la PWA.
+15.1 Canales de distribución
+Los precios, requisitos y políticas de cada tienda cambian; confirmar en la documentación
+oficial antes de decidir.
+Herramienta Uso
+Lighthouse y las herramientas del
+navegador
+Rendimiento de la PWA, accesibilidad y buenas
+prácticas
+Depuración remota del WebView Perfilado en el teléfono real
+Analizador de paquete Tamaño por módulo
+Prueba de tamaño en la integración
+continua
+Falla si se supera el presupuesto
+Proyectos de referencia Pequeño (1 pieza), mediano (8 piezas), grande
+(50 piezas, 2 000 vueltas) para medir cada
+versión
+Dispositivo de referencia Un teléfono de gama media y otro de gama baja
+fijados como patrón de medida
+83 / 101
+
+Canal Costo Alcance Ventajas Limitaciones
+PWA en
+GitHub Pages
+Gratis Cualquier
+dispositivo
+con
+navegador
+moderno,
+incluido iOS
+Actualización
+inmediata, sin
+tienda
+No permite
+definir
+cabeceras HTTP;
+la CSP va por
+etiqueta meta,
+que cubre
+menos
+directivas
+PWA en un
+servicio de
+páginas con
+cabeceras
+(por ejemplo,
+plan gratuito
+de Cloudflare
+Pages)
+Gratis Igual Permite
+cabeceras de
+seguridad
+completas
+Cuenta en otro
+servicio
+APK en
+GitHub
+Releases
+Gratis Android Control total;
+suma SHA-256 y
+SBOM junto al
+archivo
+Instalación
+manual; el
+sistema pide
+permitir fuentes
+desconocidas
+F-Droid Gratis Android Confianza de la
+comunidad de
+software libre; sin
+rastreadores
+Exige código
+abierto y
+compilación
+reproducible
+desde el código
+fuente; proceso
+de revisión
+Google Play Pago único de
+registro de
+desarrollador
+(no es
+suscripción);
+verificar monto
+actual
+Android en
+todo el mundo
+Alcance y
+actualizaciones
+automáticas
+Verificación de
+identidad y
+requisitos de
+pruebas
+cerradas para
+cuentas nuevas;
+políticas
+estrictas
+Tienda de
+Apple
+Cuota anual iOS Alcance en iPhone No viable con la
+restricción de
+costo; usar PWA
+84 / 101
+
+15.2 Ruta recomendada por fases
+15.3 Actualizaciones
+PWA: se actualiza sola; el aviso aparece al reiniciar.
+APK instalado a mano: comprobación opcional de versión que consulta un archivo
+público con el número de versión y la suma SHA-256; si hay una nueva, se abre la
+página de descarga en el navegador. La app nunca descarga ni instala código por su
+cuenta. Android solo permite actualizar un APK firmado con la misma clave, lo que
+protege contra versiones falsas.
+F-Droid y Play: actualización por la tienda.
+Los datos se migran en la primera apertura tras la actualización, con instantánea
+previa.
+15.4 Proceso de publicación de una versión
+1. Actualizar el número de versión y el registro de cambios (changelog).
+2. Ejecutar localmente pruebas, análisis y la lista de seguridad de 9.12.
+3. Crear la etiqueta de versión en Git; la integración continua compila la PWA y el APK.
+Canal Costo Alcance Ventajas Limitaciones
+Sitio de
+descargas
+propio
+(itch.io,
+página
+estática)
+Gratis Todos Alternativa para
+APK y para venta
+de plantillas
+Menor
+visibilidad
+Fase Canal Objetivo
+1 PWA yAPK en GitHub
+Releases
+Probar con un grupo pequeño, recibir comentarios,
+estabilizar
+2 F-Droid Llegar a usuarios que valoran privacidad y código
+abierto
+3 Google Play (opcional) Ampliar alcance si hay demanda y se decide pagar
+el registro único
+4 Mejoras continuas Plantillas, tiendas conectadas y catálogo
+comunitario
+85 / 101
+
+4. Firmar el APK con la clave de publicación guardada como secreto de la integración
+continua.
+5. Generar la suma SHA-256, la lista de materiales (SBOM) y la atestación de origen.
+6. Publicar la versión en GitHub con el APK y las sumas; desplegar la PWA.
+7. Probar la instalación limpia y la actualización desde la versión anterior en un teléfono
+real.
+8. Anunciar cambios en el repositorio y en los canales de la comunidad.
+15.5 Material necesario para publicar
+15.6 Costos
+Elemento Detalle
+Icono y gráficos Icono adaptable de Android, icono de PWA en
+varios tamaños, imagen destacada y capturas en
+español e inglés
+Textos de la ficha Descripción corta y larga, novedades de cada
+versión, palabras clave
+Política de privacidad Página estática en el sitio gratuito del proyecto, en
+español e inglés
+Declaración de datos Formulario de la tienda: no se recopilan datos, o los
+que se envían a tiendas conectadas por decisión de
+la persona
+Clasificación de contenido Cuestionario de clasificación (sin contenido
+sensible)
+Avisos de licencias Archivo con las licencias de todas las
+dependencias, fuentes y texturas
+Contacto de soporte Correo o página de incidencias
+Verificación de enlaces de aplicación Archivo de asociación en el sitio, necesario para la
+redirección de OAuth
+Concepto Costo ¿Obligatorio?
+Repositorio, integración continua y páginas 0 Sí (gratis para repositorios
+públicos)
+Herramientas de desarrollo 0 Sí
+86 / 101
+
+El uso de un asistente de programación depende del plan de cada persona y queda fuera
+de esta tabla.
+15.7 Licencia del código de CROSTEP (decisión pendiente del desarrollador)
+Las dependencias previstas (MIT, Apache-2.0, ISC y OFL) son compatibles con una
+aplicación bajo GPL-3.0. El nombre y logotipo de CROSTEP no se conceden por la licencia
+del código y se reservan como marca del autor. Los patrones que cada persona crea con la
+app son suyos. Esto es una guía y no asesoría legal.
+15.8 Soporte y comunidad
+Incidencias y discusiones en el repositorio (gratis).
+Concepto Costo ¿Obligatorio?
+Dominio propio De pago No; se usa el subdominio
+gratuito
+Registro en Google Play Pago
+único
+No
+Cuenta de Apple Cuota
+anual
+No (se usa la PWA)
+Servidores, base de datos o
+almacenamiento en la nube
+0 No existen
+Servicios de mapas, analítica o anuncios 0 No se usan
+Opción Efecto Compatibilidad con FDroid
+GPL-3.0 o posterior
+(recomendada)
+Cualquiera puede usar y modificar
+el código, pero las versiones
+derivadas distribuidas deben seguir
+siendo abiertas; desalienta clones
+cerrados
+Sí
+AGPL-3.0 Igual que GPL y además cubre uso
+como servicio de red
+Sí
+MIT o Apache-2.0 Muy permisiva; permite clones
+cerrados y comerciales
+Sí
+Propietaria El código no se publica No
+87 / 101
+
+Documentación de usuario y tutoriales en una página estática del proyecto.
+Plantillas de reporte de errores que piden versión y pasos, y que advierten no adjuntar
+archivos con contenido privado.
+Registro público de cambios y hoja de ruta.
+16. Pruebas, calidad, accesibilidad e internacionalización
+La calidad se asegura con una pirámide de pruebas centrada en el dominio puro (conteos,
+formato, criptografía), pruebas de propiedades y de archivos hostiles, pruebas de interfaz
+en teléfono y una auditoría de accesibilidad con el nivel AA de WCAG 2.2 como meta.
+16.1 Pirámide de pruebas
+Nivel Qué cubre Herramienta Cobertura objetivo
+Unitarias Conteo de puntos,
+analizador, sugerencias,
+formas, materiales,
+migraciones
+Vitest 95 % del dominio y
+del formato
+Propiedades Exportar e importar
+devuelve lo mismo; el
+conteo es coherente
+para cualquier patrón
+válido; cualquier bit
+alterado se detecta
+fast-check Propiedades clave
+definidas en 16.2
+Archivos hostiles
+y fuzzing
+Lector de formato,
+analizador, validadores
+Banco propio y
+fuzzing de entradas
+Sin fallos ni
+bloqueos
+Componentes Piezas de interfaz
+aisladas
+Pruebas de
+componentes de
+Svelte
+Componentes
+críticos
+Extremo a
+extremo
+Flujos completos en
+navegador móvil
+emulado
+Playwright Flujos de 16.3
+Dispositivo real Gestos, rendimiento,
+archivos, compartir,
+OAuth
+Pruebas manuales
+guiadas
+Antes de cada
+versión
+Visuales Regresión de capturas
+de PDF y de renders
+Comparación de
+imágenes
+Plantillas y vistas
+base
+88 / 101
+
+16.2 Propiedades que siempre deben cumplirse
+1. Para cualquier proyecto válido P, importar(exportar(P)) es igual a P en todos los
+modos.
+2. Si se altera un solo bit de un archivo sellado, la importación falla sin mostrar contenido.
+3. Si se altera un solo bit de un archivo abierto firmado, la firma se declara inválida.
+4. La suma de puntos producidos por una vuelta es igual a la suma de puntos
+consumidos por la siguiente, o se emite el error V01.
+5. Un patrón escrito en texto y analizado produce el mismo modelo que su equivalente
+registrado con botones.
+6. Convertir la terminología US a UK y de vuelta no cambia el patrón.
+7. Ningún texto del modelo aparece sin escapar en la interfaz, en el PDF ni en el CSV.
+8. Con las mismas entradas, el modelo 3D es idéntico entre ejecuciones.
+16.3 Flujos de extremo a extremo
+Nivel Qué cubre Herramienta Cobertura objetivo
+Seguridad Lista de 9.12 y MASTG Herramientas y
+revisión
+Cada versión
+Accesibilidad Contraste, lector de
+pantalla, tamaño de
+texto
+Axe y TalkBack Cada versión
+N.º Flujo
+F01 Crear proyecto, definir paleta, registrar una esfera
+con sugerencias, ver el resultado en 3D
+F02 Registrar con texto rápido un patrón de 30 líneas y
+corregir un error de conteo
+F03 Añadir tres piezas, unirlas, colocar ojos y listón, ver
+la lista de materiales
+F04 Diseñar un PDF desde una plantilla, cambiar
+colores y exportarlo
+F05 Exportar .crostep sellado, borrar el proyecto,
+importarlo y comprobar que es idéntico
+F06 Importar un archivo firmado, verificar su huella y
+marcar al autor como de confianza
+89 / 101
+
+16.4 Banco de archivos hostiles (mínimo)
+Encabezado con longitud gigantesca; parámetros de derivación extremos; bloque
+truncado; etiqueta alterada; bloques reordenados; manifiesto con hashes falsos; entrada
+de tipo desconocido; claves duplicadas; claves proto y constructor; texto de 10 MB;
+anidamiento de 10 000 niveles; 5 millones de puntos; compresión 5 000 a 1; imagen de 60
+000 por 60 000 píxeles; imagen con metadatos de ubicación; archivo políglota; SVG con
+script; URL javascript:; nombres con caracteres bidireccionales; colores con texto;
+números negativos, NaN y desbordados; archivo vacío; archivo de la versión futura; JSON
+del prototipo con campos maliciosos. Cada caso debe terminar en rechazo o saneamiento
+con mensaje claro, sin cierre inesperado ni consumo excesivo.
+16.5 Accesibilidad
+N.º Flujo
+F07 Importar archivos hostiles y comprobar rechazos
+claros
+F08 Conectar una tienda de prueba por OAuth, crear
+un borrador y desconectar
+F09 Usar el modo Tejiendo con contador durante 20
+vueltas, cerrando y abriendo la app
+F10 Restaurar un proyecto desde un respaldo tras
+borrar los datos
+Área Requisito
+Contraste Texto y controles con al menos 4.5 a 1 (3 a 1 para
+texto grande y componentes) en todos los temas
+Tamaño de objetivos Mínimo 48 × 48 px
+Escala de texto Hasta 200 % sin pérdida de contenido
+Lector de pantalla Etiquetas, roles y orden de foco en todos los
+controles; anuncios al guardar una vuelta o
+encontrar un error
+Color Ningún significado transmitido solo por color: los
+hilos llevan nombre y código; los errores llevan
+icono y texto
+90 / 101
+
+16.6 Internacionalización y localización
+Idiomas de interfaz: español (México y neutro) e inglés en la versión 1.0; portugués y
+francés en la 1.5; otros por contribución.
+Todo texto de la interfaz vive en archivos de traducción; ninguna cadena visible está
+escrita dentro del código.
+Plurales, género y orden de palabras con reglas de formato de mensajes estándar (ICU
+MessageFormat) o equivalente ligero.
+Números, fechas y monedas con las API de internacionalización del navegador.
+Unidades: centímetros o pulgadas, gramos u onzas, según preferencia.
+Terminología de puntos independiente del idioma de la interfaz (sección 6.3).
+Texto con derecha a izquierda no se soporta en 1.0; se marca como futuro.
+Las traducciones se validan con una prueba que detecta claves faltantes y
+marcadores de posición alterados.
+16.7 Criterios de calidad para publicar
+Área Requisito
+Alternativas al gesto Toda acción de arrastrar tiene alternativa con
+botones; el visor 3D ofrece botones de giro y
+acercamiento
+Movimiento Opción de reducir animaciones; sin destellos
+Entrada Soporte de teclado físico y de control por voz del
+sistema
+3D Descripción textual del modelo y tabla de
+dimensiones como alternativa
+PDF Texto real, idioma, título, marcadores y exportación
+en texto plano
+Cognitiva Lenguaje sencillo, pasos cortos, ayudas
+contextuales y deshacer en todo
+Criterio Umbral
+Pruebas automáticas 100 % en verde
+Fallos conocidos de gravedad alta 0
+Seguridad Lista 9.12 completa
+91 / 101
+
+17. Hoja de ruta por fases
+El desarrollo se divide en 8 fases con una puerta de calidad al final de cada una; las fases 0
+a 5 producen la versión 1.0 y no se avanza si la puerta anterior no se cumple.
+17.1 Fases y entregables
+Criterio Umbral
+Rendimiento Presupuestos de 14.1 cumplidos
+Accesibilidad Sin incumplimientos de nivel A yAA
+conocidos en los flujos F01 a F06
+Documentación Tutoriales y avisos de privacidad
+actualizados
+Fallos al cerrar la aplicación en 100 sesiones
+de prueba
+0
+Fase Nombre Entregables Puerta de salida
+0 Cimientos Repositorio, entorno,
+integración continua,
+estructura de carpetas, tokens
+de diseño, esta documentación
+en docs, archivo de
+instrucciones para el asistente
+Compila, pasa pruebas vacías y
+genera un APK de prueba
+1 Núcleo del
+dominio
+Modelo 3.0, catálogo de puntos
+con consumo y producción,
+conteo, validaciones V01 a V10,
+analizador de notación,
+sugerencias
+95 % de cobertura;
+propiedades de 16.2 (1, 4, 5, 6)
+en verde
+2 Interfaz y
+registro
+Navegación de 5 pestañas,
+Biblioteca, Diseñar con Datos,
+Piezas y Materiales, panel de
+captura, guardado automático,
+deshacer
+Flujos F01 y F02 completos en
+teléfono real
+92 / 101
+
+17.2 Orden de construcción recomendado dentro de cada fase
+1. Escribir primero las pruebas y los criterios de aceptación de la sección
+correspondiente.
+2. Construir el dominio o el módulo sin interfaz.
+3. Conectar la interfaz con el servicio de aplicación.
+4. Probar en un teléfono real.
+5. Revisar seguridad y rendimiento contra las listas.
+6. Documentar y cerrar con una versión etiquetada.
+Fase Nombre Entregables Puerta de salida
+3 Formato y
+seguridad
+Contenedor .crostep, cifrado,
+firma, identidad, importación
+por etapas, pantalla de vista
+previa, banco hostil, migración
+del JSON del prototipo
+Flujos F05 a F07 y lista 9.12
+4 Visor 3D y
+ensamble
+Generación por revolución,
+niveles de detalle, hilos y
+colores, uniones, accesorios,
+capturas
+Criterios de 10.11
+5 PDF y
+publicación
+Motor de plantillas, 3 plantillas,
+editor básico, paquete de venta
+nivel 0, licencias, modo gratuito,
+modo Tejiendo, herramientas de
+la versión 1.0
+Criterios de 11.9; presupuestos
+de 14.1; versión 1.0 publicada en
+PWA yAPK
+6 Versión 1.5 Piezas planas y mixtas
+completas, esquemas editables,
+8 plantillas, editor avanzado,
+conectores OAuth, escalador,
+idiomas adicionales,
+herramientas 1.5
+Flujo F08 y accesibilidad AA
+7 Versión 2.0 Tunecino, tapiz, C2C, filet,
+imagen a gráfico, catálogo
+animado, mini sitio,
+transferencia entre
+dispositivos, OCR, catálogo
+comunitario
+Revisión general de seguridad
+93 / 101
+
+17.3 Riesgos del proyecto
+17.4 Definición de la versión 1.0
+La versión 1.0 está lista cuando una persona puede crear en el teléfono un patrón de
+amigurumi de varias piezas, verlo en 3D, calcular materiales, exportarlo como PDF con
+autoría, paleta y herramientas, guardarlo como .crostep sellado o abierto firmado,
+importarlo en otro dispositivo verificando la firma y publicarlo de forma gratuita o
+prepararlo para la venta, todo sin conexión y sin ningún costo.
+18. Guía para construir el proyecto con Claude
+Para que un asistente de programación construya CROSTEP sin perder el hilo, esta
+documentación se divide en archivos por módulo, se añade un archivo de reglas
+permanentes y cada fase se pide con un prompt corto que cita secciones concretas y sus
+Riesgo Probabilidad Impacto Respuesta
+Alcance excesivo para una
+persona
+Alta Alto Respetar las puertas; recortar
+herramientas de 1.5 y 2.0 antes que
+seguridad o núcleo
+Rendimiento del 3D en
+gama baja
+Media Alto Niveles de detalle, alternativa 2D y
+pruebas tempranas
+Complejidad del ensamble Media Medio Versión básica en 1.0 y mejoras en
+1.5
+Errores criptográficos Baja Muy
+alto
+Solo bibliotecas auditadas,
+vectores de prueba, revisión
+externa voluntaria
+Cambios en APIs de
+tiendas
+Alta Medio Nivel 0 siempre disponible
+Pérdida de la clave de
+firma del APK
+Baja Alto Respaldo doble desde el día uno
+Limitaciones de PWA en
+iOS
+Alta Medio Documentarlas y recomendar
+respaldos
+Dependencia
+comprometida
+Baja Alto Política de dependencias y
+escaneos
+Falta de tiempo Alta Medio Fases pequeñas, versiones usables
+en cada puerta
+94 / 101
+
+criterios de aceptación.
+18.1 Preparación del repositorio
+Exportar este documento a Markdown y dividirlo por secciones es suficiente.
+18.2 Reglas permanentes para el asistente (contenido de CLAUDE.md)
+1. El proyecto se llama CROSTEP; la fuente de verdad es la carpeta docs; ante conflicto,
+manda la documentación y se propone un ADR.
+2. Lenguaje: TypeScript estricto; interfaz en Svelte; empaquetado con Vite; aplicación
+nativa con Capacitor.
+3. Capas y reglas de dependencia de 3.2; el dominio no importa nada del DOM ni de la
+red.
+Archivo o carpeta Contenido
+CLAUDE.md (raíz) Reglas permanentes de 18.2
+docs/00-vision.md Secciones 1 y 2
+docs/01-arquitectura.md Secciones 3 y 4
+docs/02-ux.md Sección 5
+docs/03-dominio.md Secciones 6 y 7
+docs/04-formato.md Sección 8
+docs/05-seguridad.md Sección 9
+docs/06-3d.md Sección 10
+docs/07-pdf.md Sección 11
+docs/08-comercio.md Sección 12
+docs/09-herramientas.md Sección 13
+docs/10-rendimiento-distribucion.md Secciones 14 y 15
+docs/11-calidad.md Sección 16
+docs/12-hoja-de-ruta.md Sección 17
+docs/decisiones/ Un archivo por cambio de decisión (ADR)
+docs/prototipo/ Los tres archivos del prototipo como referencia
+95 / 101
+
+4. Prohibido lo listado en 9.3 (HTML crudo, eval, etc.); si una tarea lo exige, detenerse y
+preguntar.
+5. Toda entrada externa pasa por el módulo de formato o el analizador, con los límites de
+7.3.
+6. Criptografía solo según 8.6 y con las bibliotecas indicadas; no inventar algoritmos ni
+formatos.
+7. Cada cambio incluye pruebas; no se marca terminado sin cumplir 4.9.
+8. Respetar los presupuestos de 14.1; avisar si una dependencia nueva los amenaza y
+justificarla por escrito.
+9. Sin servicios de pago, sin telemetría, sin dependencias que requieran cuentas.
+10. Todo texto visible va en archivos de traducción (español e inglés).
+11. Trabajar por fases (17.1): una fase a la vez, con commits pequeños en formato
+convencional.
+12. Al terminar una tarea, informar qué se hizo, qué se probó y qué quedó pendiente.
+13. No guardar claves, tokens ni contraseñas en el repositorio ni en registros.
+14. Si algo de la documentación es ambiguo o depende de una plataforma externa
+(tiendas, políticas), preguntar o verificar en la fuente oficial en lugar de suponer.
+18.3 Prompts por fase
+Cada prompt se pega tal cual (ajustando la fase) al asistente con la documentación en el
+repositorio.
+Fase Prompt sugerido
+0 “Lee CLAUDE.md y docs/01-arquitectura.md. Crea
+el proyecto con Vite, Svelte, TypeScript estricto y
+Capacitor para Android, la estructura de carpetas
+de 3.4, ESLint con reglas de seguridad, Vitest,
+Playwright y el flujo de GitHub Actions de 4.6. No
+implementes funciones todavía. Entrega una lista
+de lo creado y de los comandos disponibles.”
+1 “Implementa el dominio según docs/03-dominio.md
+(secciones 6 y 7): catálogo con consumo y
+producción, conteo, validaciones V01 a V10,
+analizador de notación con los límites de 6.4,
+sugerencias y formas. Escribe primero las pruebas
+de 16.2. Sin interfaz.”
+96 / 101
+
+18.4 Buenas prácticas al trabajar con el asistente
+Pedir una fase o módulo por conversación y cerrar con un commit y un resumen.
+Entregar siempre las secciones citadas; no pedir “haz toda la app”.
+Exigir pruebas junto al código y ejecutar los comandos de 4.5 antes de aceptar
+cambios.
+Revisar manualmente todo lo relacionado con criptografía, formato y seguridad.
+Probar en el teléfono real al terminar cada pantalla.
+Guardar las decisiones que cambien la documentación como ADR en docs/decisiones.
+Hacer una revisión independiente (otra conversación) del código de seguridad antes
+de cada versión.
+Fase Prompt sugerido
+2 “Implementa la navegación y las pantallas P02, P03,
+P05, P06, P07 y P09 de docs/02-ux.md usando los
+servicios del dominio. Guardado automático en
+IndexedDB según 14.3. Cumple 5.1 y los criterios del
+flujo F01 y F02.”
+3 “Implementa el formato .crostep según docs/04-
+formato.md y las defensas de docs/05-
+seguridad.md: contenedor, suite 1, identidad,
+importación por etapas en worker, pantalla P04,
+migración del JSON del prototipo y el banco de
+archivos hostiles de 16.4. Incluye vectores de
+prueba.”
+4 “Implementa el visor 3D y el ensamble según
+docs/06-3d.md con los tres niveles de detalle, hilos,
+colores, uniones y accesorios. Verifica los criterios
+de 10.11 y mide el rendimiento en dispositivo.”
+5 “Implementa el motor de PDF, tres plantillas, el
+editor básico, el paquete de venta nivel 0, el modo
+gratuito, el modo Tejiendo y las herramientas de la
+versión 1.0 según docs/07-pdf.md, docs/08-
+comercio.md y docs/09-herramientas.md. Verifica
+11.9 y 14.1.”
+Revisión “Revisa el código contra la lista de 9.12 y las reglas
+de 9.3; reporta incumplimientos con archivo y línea,
+sin corregir aún.”
+97 / 101
+
+19. Apéndices: glosario, checklists, información del desarrollador
+Este cierre reúne el glosario del documento, la lista de decisiones que el desarrollador
+debe tomar antes de empezar y la ficha de desarrollador que debe aparecer en la pantalla
+Acerca de, en el PDF de créditos y en el repositorio.
+19.1 Glosario
+Término Significado
+AAD Datos asociados que se autentican junto con un
+bloque cifrado sin cifrarlos
+Anclaje Punto de una pieza donde se une otra pieza o se
+coloca un accesorio
+Argon2id Función para derivar claves desde contraseñas,
+resistente a ataques por hardware
+CBOR Formato binario de datos estructurados, compacto
+y con codificación determinista
+Capacitor Herramienta que empaqueta una app web como
+app Android
+CSP Política que limita qué recursos puede cargar o
+ejecutar la página
+Ed25519 Algoritmo de firma digital rápido y compacto
+Fuzzing Prueba con entradas aleatorias o mutadas para
+encontrar fallos
+Huella (fingerprint) Resumen corto de una clave pública para
+identificarla
+IndexedDB Base de datos del navegador para datos grandes
+Keystore Almacén de claves protegido por el sistema
+Android
+MASVS Estándar de OWASP para verificar la seguridad de
+apps móviles
+OAuth y PKCE Forma de dar acceso a una cuenta sin compartir la
+contraseña, y su protección contra intercepción
+del código
+PWA Aplicación web instalable en el teléfono
+98 / 101
+
+19.2 Decisiones pendientes antes de empezar
+19.3 Información del desarrollador
+Esta ficha se muestra en Taller > Acerca de y desarrollador, en la página de créditos del
+PDF (opcional) y en el README del repositorio.
+Término Significado
+SBOM Lista de todos los componentes de software de
+una versión
+Sellado Archivo .crostep cifrado con contraseña
+Tensión (gauge) Puntos y vueltas que caben en 10 cm con un hilo y
+un gancho
+Web Worker Hilo secundario del navegador que no bloquea la
+interfaz
+XSS Ataque que inyecta código en la interfaz de una
+aplicación
+Zip-slip Ataque que usa rutas manipuladas dentro de un
+archivo comprimido
+Elegir la licencia del código (recomendada: GPL-3.0 o posterior; sección 15.7).
+Decidir qué datos personales se muestran públicamente en la ficha de desarrollador y
+en los patrones firmados.
+Definir un correo de contacto de soporte para el proyecto.
+Crear la cuenta de GitHub del proyecto con verificación en dos pasos.
+Elegir si la PWA se aloja en GitHub Pages o en un servicio con cabeceras HTTP.
+Decidir la terminología de puntos predeterminada (español de Latinoamérica).
+Diseñar el logotipo y el icono de CROSTEP.
+Elegir las fuentes de licencia abierta para la interfaz y el PDF.
+Crear y respaldar en dos lugares el almacén de claves de firma de Android.
+Reunir 5 a 10 personas que tejen para probar la versión 1.0.
+Campo Valor
+Producto CROSTEP, diseñador avanzado de patrones de
+crochet
+99 / 101
+
+La pantalla Acerca de también incluye la versión de la app y del formato, las licencias de
+terceros, el aviso de privacidad, el enlace al código fuente y el botón para copiar la
+información de diagnóstico sin datos personales.
+19.4 Resumen de cumplimiento de requisitos solicitados
+Campo Valor
+Desarrollador Alexis Gabriel Raya Guillén (alias LEXY)
+Ubicación Moroleón, Guanajuato, México
+Formación Estudiante de Sistemas Computacionales en el
+ITSUR; bachillerato técnico en Informática
+(Conalep)
+Perfil Desarrollo de software y web, con experiencia
+previa en proyectos propios
+Idiomas Español (nativo) e inglés
+Correo de contacto Por definir (ver 19.2)
+Repositorio Por definir al crearlo
+Huella de la clave de firma del autor Se genera con la primera firma (sección 8.7)
+Versión de esta documentación 1.0, 13 de diciembre de 2026
+Requisito original Sección
+Registro cómodo desde el teléfono, con todas las
+posibilidades de puntos
+5, 6
+Registro de todas las piezas 6.2, 7
+Simulación visual y unión de piezas 10, 6.8
+Botones, ojos de seguridad, accesorios 6.7, 6.8
+Materiales, texturas y patrones 6.7, 10.4
+Ligero y optimizado 14
+Exportar e importar todo lo creado 8, 14.4
+Comercialización, sesión en tiendas y opción
+gratuita
+12
+100 / 101
+
+Requisito original Sección
+Formato propio cifrado y seguro con normativas de
+ciberseguridad
+8, 9
+PDF desde cero o con plantillas, con modelos
+visuales
+11
+Autor, paleta con tipo de hilo, herramientas,
+centímetros de listón, adhesivos y silicón en el PDF
+11.2
+Entorno 3D con rotar, escalar y cambiar hilo o color 10.5, 10.6
+Ideas y herramientas adicionales 13
+Mejorar entorno y pestañas para distribuir la
+aplicación
+5
+Nombre conservado y datos del desarrollador 1.7, 19.3
+Herramientas de desarrollo, entorno y lenguajes
+recomendados
+3, 4
+Orientación para usar la documentación con
+Claude
+18
+Sin costos de suscripción, publicación ni nube 14.4, 15
+Protección contra archivos con ataques inyectados 8.10, 9.2, 16.4
+101 / 101

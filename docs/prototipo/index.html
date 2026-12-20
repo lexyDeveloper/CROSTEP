@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crostep — Diseñador Avanzado de Patrones</title>
+  <link rel="stylesheet" href="sty.css" />
+  <!-- Librería jsPDF para exportación clásica -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Encabezado Principal -->
+    <header class="header-bar">
+      <div class="header-title-group">
+        <h1>🧶 Crostep — Diseñador de Patrones</h1>
+        <span class="project-subtitle" id="lbl-proyecto-actual">Proyecto sin título</span>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="header-btn" id="btn-nuevo-proyecto" title="Crear nuevo proyecto">＋ Nuevo</button>
+        <button type="button" class="header-btn" id="btn-abrir-autoria" title="Editar datos de autoría">✍️ Autoría</button>
+        <button type="button" class="header-btn" id="btn-abrir-paleta" title="Gestionar colores e hilos">🎨 Hilos</button>
+        <span class="header-badge" id="badge-total-vueltas">0 Vueltas</span>
+      </div>
+    </header>
+
+    <!-- 1. Gestor Multinivel de Piezas -->
+    <section class="neo-card">
+      <div class="card-top-row">
+        <div class="section-title">🧩 Piezas del Proyecto</div>
+        <button type="button" class="neo-btn neo-btn-mint neo-btn-sm" id="btn-nueva-pieza">＋ Nueva Pieza</button>
+      </div>
+
+      <!-- Barra / Tabs de navegación entre piezas -->
+      <div class="piezas-tabs" id="piezas-tabs-container"></div>
+
+      <!-- Edición de pieza activa (Nombre + Cantidad) -->
+      <div class="pieza-config-grid">
+        <div>
+          <label class="field-label" for="txt-nombre-pieza">Nombre de la pieza activa:</label>
+          <input
+            type="text"
+            id="txt-nombre-pieza"
+            class="neo-input"
+            placeholder="Ej. Cabeza, Piernas, Maceta..."
+          />
+        </div>
+        <div>
+          <label class="field-label" for="txt-cantidad-pieza">Cantidad (x N):</label>
+          <div class="stepper-controls">
+            <button type="button" class="neo-btn neo-btn-circle" id="btn-dec-pieza-cant">−</button>
+            <input type="number" id="txt-cantidad-pieza" class="neo-input stepper-input" value="1" min="1" />
+            <button type="button" class="neo-btn neo-btn-circle" id="btn-inc-pieza-cant">+</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Color base con el que inicia la pieza -->
+      <div class="color-bar-row">
+        <span class="field-label">Color inicial de esta pieza:</span>
+        <div class="color-selector-pills" id="pieza-color-inicial-pills"></div>
+      </div>
+    </section>
+
+    <!-- 2. Registro Inteligente y Constructor Simplificado -->
+    <section class="neo-card">
+      <div class="section-title">⚡ 1. Registro Rápido mientras Tejes</div>
+
+      <!-- Banner de Sugerencia Lógica en Tiempo Real -->
+      <div class="smart-suggestion-box" id="smart-suggestion-box">
+        <div class="suggestion-info">
+          <span class="suggestion-tag">💡 Sugerencia Lógica</span>
+          <p id="suggestion-text">Comienza con un Anillo Mágico de 6 puntos bajos.</p>
+        </div>
+        <button type="button" class="neo-btn neo-btn-primary neo-btn-sm" id="btn-aplicar-sugerencia">
+          ⚡ Aplicar Vuelta
+        </button>
+      </div>
+
+      <!-- Selector de Color activo para el punto/paso actual -->
+      <div class="color-bar-row">
+        <span class="field-label">Color del paso actual:</span>
+        <div class="color-selector-pills" id="paso-color-pills"></div>
+      </div>
+
+      <!-- Selector de Puntos tipo RadioButton con Símbolos Gráficos SVG -->
+      <div>
+        <span class="field-label" style="display:block; margin-bottom:10px;">Selecciona el tipo de punto:</span>
+        <div class="stitch-radio-grid" id="stitch-radio-grid" role="radiogroup" aria-label="Tipos de punto de crochet"></div>
+      </div>
+
+      <!-- Controles de Cantidad y Repeticiones en línea -->
+      <div class="controls-dual-grid">
+        <div class="stepper-box">
+          <span class="stepper-label">Cantidad de puntos:</span>
+          <div class="stepper-controls">
+            <button type="button" class="neo-btn neo-btn-circle" id="btn-dec-cant">−</button>
+            <input type="number" id="txt-cantidad" class="neo-input stepper-input" value="1" min="1" />
+            <button type="button" class="neo-btn neo-btn-circle" id="btn-inc-cant">+</button>
+          </div>
+        </div>
+
+        <div class="stepper-box">
+          <span class="stepper-label">Repetir secuencia (x N):</span>
+          <div class="stepper-controls">
+            <button type="button" class="neo-btn neo-btn-circle" id="btn-dec-rep">−</button>
+            <input type="number" id="txt-repeticiones" class="neo-input stepper-input" value="1" min="1" />
+            <button type="button" class="neo-btn neo-btn-circle" id="btn-inc-rep">+</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Secuencia de la vuelta actual (para combinar puntos como "1 pb, 1 aum") -->
+      <div class="sequence-builder-area">
+        <div class="sequence-actions">
+          <button type="button" class="neo-btn neo-btn-mint" id="btn-add-sub">
+            ＋ Encadenar otro punto en esta vuelta
+          </button>
+          <button type="button" class="neo-btn neo-btn-sm" id="btn-limpiar-secuencia" style="display:none;">
+            Limpiar secuencia
+          </button>
+        </div>
+
+        <div class="well-container" id="col-elementos-grupo">
+          <div class="empty-hint">
+            Paso único seleccionado. Usa "Encadenar otro punto" si deseas combinar puntos (ej. 1 pb + 1 aum) antes de guardar la vuelta.
+          </div>
+        </div>
+      </div>
+
+      <!-- Nota opcional de vuelta (ej. "Tomando solo hebra trasera" o "Cortar hebra") -->
+      <div>
+        <input
+          type="text"
+          id="txt-nota-vuelta"
+          class="neo-input neo-input-sm"
+          placeholder="Nota opcional de vuelta (ej. Tomando solo la hebra de atrás, Cortar hebra larga...)"
+        />
+      </div>
+
+      <button type="button" class="neo-btn neo-btn-primary" id="btn-guardar-vuelta">
+        ✔ Guardar Vuelta en <span id="btn-pieza-target-name">Pieza</span>
+      </button>
+    </section>
+
+    <!-- 3. Vista Previa en Tiempo Real y Edición Directa -->
+    <section class="neo-card">
+      <div class="card-top-row">
+        <div class="section-title" id="lbl-vista-previa-titulo">📋 2. Vista Previa: Pieza</div>
+        <span class="classical-preview-toggle">
+          <label><input type="checkbox" id="chk-vista-clasica" /> Ver texto clásico</label>
+        </span>
+      </div>
+
+      <!-- Vista clásica resumida (opcional en vivo) -->
+      <div id="classical-live-box" class="classical-box" style="display:none;"></div>
+
+      <!-- Lista editable de vueltas -->
+      <div class="vueltas-list" id="col-patron-vista">
+        <div class="empty-hint">Aún no has agregado vueltas a esta pieza.</div>
+      </div>
+    </section>
+
+    <!-- Barra Inferior de Exportación e Importación -->
+    <footer class="actions-footer">
+      <button type="button" class="neo-btn neo-btn-primary" id="btn-abrir-pdf">📄 Exportar PDF Clásico</button>
+      <button type="button" class="neo-btn" id="btn-exportar">💾 Exportar JSON Global</button>
+      <button type="button" class="neo-btn" id="btn-importar">📂 Importar JSON</button>
+      <input type="file" id="file-input-json" accept=".json" style="display: none;" />
+    </footer>
+  </div>
+
+  <!-- ==========================================
+       MODAL 1: CONFIGURACIÓN DE PROYECTO Y PALETA DE HILOS (OBLIGATORIO AL CREAR)
+       ========================================== -->
+  <div class="modal-backdrop" id="modal-paleta">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-paleta-titulo">🎨 Paleta de Hilos y Colores del Proyecto</h2>
+        <button type="button" class="neo-btn neo-btn-circle" id="btn-cerrar-paleta">✕</button>
+      </div>
+      <p class="modal-desc">
+        Define al menos un hilo/estambre personalizado con su nombre y color exacto para comenzar a tejer tu patrón.
+      </p>
+
+      <div id="nuevo-proyecto-nombre-wrap" style="display:none;">
+        <label class="field-label" for="txt-nuevo-proyecto-titulo">Título del Nuevo Proyecto *</label>
+        <input type="text" id="txt-nuevo-proyecto-titulo" class="neo-input" placeholder="Ej. Cactus Corazón en Maceta" />
+      </div>
+
+      <!-- Formulario para agregar hilo -->
+      <div class="yarn-adder-row">
+        <input type="color" id="inp-yarn-color" class="color-picker-well" value="#6ec4a7" title="Elige color exacto" />
+        <input type="text" id="txt-yarn-name" class="neo-input" placeholder="Nombre/tipo (ej. Verde Algodón, Rosa Pastel...)" />
+        <button type="button" class="neo-btn neo-btn-mint" id="btn-add-yarn">＋ Añadir</button>
+      </div>
+
+      <!-- Lista de hilos configurados -->
+      <div class="well-container" id="lista-hilos-config"></div>
+
+      <div class="modal-footer">
+        <button type="button" class="neo-btn neo-btn-primary" id="btn-confirmar-paleta">Guardar Paleta y Continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL 2: DATOS DE AUTORÍA OBLIGATORIOS
+       ========================================== -->
+  <div class="modal-backdrop" id="modal-autoria">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>✍️ Datos de Autoría del Patrón</h2>
+        <button type="button" class="neo-btn neo-btn-circle" id="btn-cerrar-autoria">✕</button>
+      </div>
+      <p class="modal-desc" id="autoria-aviso">
+        Completa los datos obligatorios de autoría antes de exportar tu patrón.
+      </p>
+
+      <div class="form-stack">
+        <div>
+          <label class="field-label" for="txt-autoria-titulo">Título del Patrón *</label>
+          <input type="text" id="txt-autoria-titulo" class="neo-input" placeholder="Ej. Amigurumi Cactus Corazón" required />
+        </div>
+        <div>
+          <label class="field-label" for="txt-autoria-autor">Autor / Diseñador *</label>
+          <input type="text" id="txt-autoria-autor" class="neo-input" placeholder="Ej. Tu nombre o marca artesanal" required />
+        </div>
+        <div class="two-col-grid">
+          <div>
+            <label class="field-label" for="txt-autoria-fecha">Fecha de Registro *</label>
+            <input type="date" id="txt-autoria-fecha" class="neo-input" required />
+          </div>
+          <div>
+            <label class="field-label" for="txt-autoria-ganchillo">Ganchillo / Material sugerido</label>
+            <input type="text" id="txt-autoria-ganchillo" class="neo-input" placeholder="Ej. 2.5 mm / Hilaza algodón" />
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="txt-autoria-notas">Notas generales / Abreviaturas extra</label>
+          <input type="text" id="txt-autoria-notas" class="neo-input" placeholder="Ej. Tejer en espiral sin cerrar vueltas" />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="neo-btn neo-btn-primary" id="btn-guardar-autoria">Guardar Datos de Autoría</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL 3: EXPORTACIÓN A PDF CLÁSICO + FOTO TEMPORAL
+       ========================================== -->
+  <div class="modal-backdrop" id="modal-pdf">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>📄 Exportar Patrón en PDF Clásico</h2>
+        <button type="button" class="neo-btn neo-btn-circle" id="btn-cerrar-pdf">✕</button>
+      </div>
+
+      <div class="form-stack">
+        <div>
+          <span class="field-label" style="display:block; margin-bottom:8px;">Alcance de la exportación:</span>
+          <div class="radio-pill-group">
+            <label class="radio-pill">
+              <input type="radio" name="pdf-scope" value="all" checked />
+              <span>Proyecto Completo (Todas las piezas)</span>
+            </label>
+            <label class="radio-pill">
+              <input type="radio" name="pdf-scope" value="current" />
+              <span>Solo Pieza Activa (<strong id="pdf-pieza-actual-lbl">Pieza</strong>)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="photo-upload-box">
+          <label class="field-label" for="inp-pdf-foto">📸 Foto del proyecto terminado (Opcional)</label>
+          <p class="helper-small">
+            Esta imagen solo se renderiza dentro del PDF generado y <strong>no</strong> se almacena en el navegador.
+          </p>
+          <input type="file" id="inp-pdf-foto" accept="image/png, image/jpeg, image/webp" class="neo-input neo-input-sm" />
+          <div id="pdf-foto-preview-wrap" style="display:none; margin-top:10px; text-align:center;">
+            <img id="pdf-foto-preview" alt="Vista previa temporal" style="max-height:130px; border-radius:12px;" />
+            <button type="button" class="neo-btn neo-btn-danger neo-btn-sm" id="btn-quitar-foto">Quitar foto</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="neo-btn neo-btn-primary" id="btn-generar-pdf-final">⬇ Descargar PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notificación flotante -->
+  <div id="toast" class="toast"></div>
+  <script src="script.js"></script>
+</body>
+</html>

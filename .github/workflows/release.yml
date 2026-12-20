@@ -1,0 +1,50 @@
+name: Release
+on:
+  push: { tags: ['v*'] }
+permissions: { contents: write, id-token: write, attestations: write, pages: write }
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: android-actions/setup-android@v3
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck && pnpm lint && pnpm test
+      - name: Decodificar el keystore
+        env: { KS: "${{ secrets.CROSTEP_KEYSTORE_B64 }}" }
+        run: |
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/crostep.jks"
+          echo "CROSTEP_KEYSTORE=$RUNNER_TEMP/crostep.jks" >> "$GITHUB_ENV"
+      - run: pnpm android:sync
+        env: {}
+      - run: node scripts/gradle.mjs assembleRelease
+        env:
+          CROSTEP_KEYSTORE_PASSWORD: ${{ secrets.CROSTEP_KEYSTORE_PASSWORD }}
+          CROSTEP_KEY_ALIAS: ${{ secrets.CROSTEP_KEY_ALIAS }}
+          CROSTEP_KEY_PASSWORD: ${{ secrets.CROSTEP_KEY_PASSWORD }}
+      - run: pnpm budgets && pnpm sbom
+      - name: Hashes
+        run: |
+          mkdir out && cp android/app/build/outputs/apk/release/*.apk out/ && cp dist/sbom.cdx.json out/
+          (cd out && sha256sum * > SHA256SUMS.txt)
+      - uses: actions/attest-build-provenance@v2
+        with: { subject-path: 'out/*.apk' }
+      - uses: softprops/action-gh-release@v2
+        with: { files: out/*, generate_release_notes: true }
+  pwa:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile && pnpm build
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - uses: actions/deploy-pages@v4

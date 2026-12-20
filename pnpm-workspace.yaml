@@ -1,0 +1,3 @@
+# 9.9: scripts de instalación desactivados salvo esta lista corta justificada.
+onlyBuiltDependencies:
+  - esbuild # descarga el binario nativo usado por la compilación
