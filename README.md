@@ -15,8 +15,8 @@ pnpm test && pnpm build
 ## Capturas
 | | | |
 |---|---|---|
-| ![](docs/capturas/13-idioma-inicio.png) | ![](docs/capturas/03-editor.png) | ![](docs/capturas/04-vista-3d.png) |
-| ![](docs/capturas/05-publicar-pdf.png) | ![](docs/capturas/10-modo-tejiendo.png) | ![](docs/capturas/14-tutorial-1-intro.png) |
+| ![](docs/capturas/recorrido/01-idioma.png) | ![](docs/capturas/recorrido/07-piezas-editar-vuelta.png) | ![](docs/capturas/recorrido/14-vista-3d.png) |
+| ![](docs/capturas/recorrido/15-publicar-pdf.png) | ![](docs/capturas/recorrido/21-taller-tejiendo.png) | ![](docs/capturas/recorrido/02-tutorial.png) |
 
 ## Arquitectura (docs/01-arquitectura.md)
 `src/core` dominio puro · `src/format` contenedor `.crostep`, imágenes, exportaciones · `src/crypto` Argon2id/AES-GCM/Ed25519 · `src/render3d` Three.js · `src/pdf` pdf-lib + lector TTF propio · `src/services` casos de uso · `src/adapters` IndexedDB, archivos, OAuth, plugin nativo · `src/workers` trabajo pesado · `src/ui` Svelte 5 (4 idiomas).
@@ -27,9 +27,9 @@ Pruebas unitarias, de propiedades, banco de archivos hostiles, fuzzing, e2e con 
 ## Desarrollador
 | | |
 |---|---|
-| Desarrollador | Alexis Gabriel Raya Guillén (alias LEXY) |
-| Ubicación | Moroleón, Guanajuato, México |
-| Formación | Estudiante de Sistemas Computacionales en el ITSUR; bachillerato técnico en Informática (Conalep) |
+| Desarrollador | Alexis Raya (alias LEXY) |
+| Ubicación | México |
+| Formación | Estudiante de Sistemas Computacionales en el ITSUR|
 | Idiomas | Español (nativo) e inglés |
 | Contacto | Por definir (docs 19.2) |
 
