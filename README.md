@@ -29,9 +29,7 @@ Pruebas unitarias, de propiedades, banco de archivos hostiles, fuzzing, e2e con 
 |---|---|
 | Desarrollador | Alexis Raya (alias LEXY) |
 | Ubicación | México |
-| Formación | Estudiante de Sistemas Computacionales en el ITSUR|
-| Idiomas | Español (nativo) e inglés |
-| Contacto | Por definir (docs 19.2) |
+| Formación | Estudiante de Sistemas Computacionales en el ITSUR |
 
 ## Licencia
 GPL-3.0-or-later (ver `LICENSE`). Fuentes: Atkinson Hyperlegible (OFL-1.1). Terceros en Taller › Acerca de.
