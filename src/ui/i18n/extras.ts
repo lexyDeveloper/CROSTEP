@@ -1,7 +1,11 @@
 import type { Entry } from './index.svelte.ts';
 /** Herramientas extra del Taller (v1.5 / v2.0): color, imagen → tapiz y precio de producto. */
 export const extras = {
-  'w.extras': ['Color, tapiz y precio', 'Colour, tapestry and price', 'Cor, tapeçaria e preço', 'Couleur, tapisserie et prix'],
+  'w.extras': ['Color y precio', 'Colour and price', 'Cor e preço', 'Couleur et prix'],
+  'x.createNew': ['Crear un proyecto nuevo con este tapiz', 'Create a new project with this tapestry', 'Criar um projeto novo com esta tapeçaria', 'Créer un nouveau projet avec cette tapisserie'],
+  'x.addHere': ['Agregar a «{title}»', 'Add to “{title}”', 'Adicionar a «{title}»', 'Ajouter à « {title} »'],
+  'x.noProjectHint': ['No tienes un proyecto abierto: se creará uno nuevo con el tapiz.', 'No project is open: a new one will be created with the tapestry.', 'Não há projeto aberto: será criado um novo com a tapeçaria.', 'Aucun projet ouvert : un nouveau sera créé avec la tapisserie.'],
+  'x.pickFirst': ['Elige una imagen para empezar.', 'Pick an image to start.', 'Escolha uma imagem para começar.', 'Choisissez une image pour commencer.'],
   'x.colors': ['Colores de tu proyecto', 'Your project colours', 'Cores do seu projeto', 'Couleurs de votre projet'],
   'x.colorsHint': ['Armonías para elegir hilos que combinen y cómo los verían personas con daltonismo.', 'Harmonies to pick matching yarns, and how colour-blind people would see them.', 'Harmonias para combinar fios e como pessoas daltônicas os veriam.', 'Harmonies pour assortir les fils et rendu pour les daltoniens.'],
   'x.noProject': ['Abre un proyecto para usar esta herramienta.', 'Open a project to use this tool.', 'Abra um projeto para usar esta ferramenta.', 'Ouvrez un projet pour utiliser cet outil.'],
@@ -22,6 +26,8 @@ export const extras = {
   'x.tapestry': ['Imagen a tapiz', 'Image to tapestry', 'Imagem em tapeçaria', 'Image en tapisserie'],
   'x.tapestryHint': ['Convierte una imagen sencilla en una pieza de filas, un punto bajo por celda, con el cambio de color ya escrito. Funciona mejor con dibujos de pocos colores.', 'Turns a simple image into a worked-in-rows piece, one single crochet per cell, with colour changes already written. Works best with few-colour drawings.', 'Transforma uma imagem simples numa peça em carreiras, um ponto baixo por célula, com as trocas de cor já escritas. Funciona melhor com poucos cores.', 'Transforme une image simple en pièce en rangs, une maille serrée par case, avec les changements de couleur écrits. Mieux avec peu de couleurs.'],
   'x.stitchesWide': ['Puntos de ancho', 'Stitches wide', 'Pontos de largura', 'Mailles de large'],
+  'x.crisp': ['Bordes nítidos (logotipos y QR)', 'Sharp edges (logos and QR)', 'Bordas nítidas (logotipos e QR)', 'Bords nets (logos et QR)'],
+  'x.crispHint': ['Actívalo para dibujos de colores planos. Para un QR, pon el ancho como un múltiplo de sus cuadritos.', 'Turn it on for flat-colour drawings. For a QR, set the width to a multiple of its modules.', 'Ative para desenhos de cores chapadas. Para um QR, use a largura como múltiplo dos seus módulos.', 'Activez-le pour les dessins à aplats. Pour un QR, mettez une largeur multiple de ses modules.'],
   'x.colorsCount': ['Cantidad de colores', 'Number of colours', 'Quantidade de cores', 'Nombre de couleurs'],
   'x.size': ['{w} puntos × {h} filas', '{w} stitches × {h} rows', '{w} pontos × {h} carreiras', '{w} mailles × {h} rangs'],
   'x.create': ['Crear la pieza en este proyecto', 'Create the piece in this project', 'Criar a peça neste projeto', 'Créer la pièce dans ce projet'],

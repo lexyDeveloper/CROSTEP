@@ -37,11 +37,13 @@ export async function toJpeg(input: Uint8Array, maxSide: number, gray = false): 
 }
 
 /** Píxeles de una imagen reducida (paleta desde foto, imagen a gráfico). */
-export async function pixels(input: Uint8Array, width: number): Promise<{ data: Uint8ClampedArray; width: number; height: number }> {
+export async function pixels(input: Uint8Array, width: number, crisp = false): Promise<{ data: Uint8ClampedArray; width: number; height: number }> {
   sanitizeImage(input, 30 * 1024 * 1024);
   const bitmap = await createImageBitmap(new Blob([new Uint8Array(input)]));
   const height = Math.max(1, Math.min(200, Math.round((bitmap.height / bitmap.width) * width)));
   const ctx = new OffscreenCanvas(width, height).getContext('2d')!;
+  // `crisp`: sin suavizado, para logotipos y códigos QR (cada módulo cae en una celda exacta).
+  ctx.imageSmoothingEnabled = !crisp;
   ctx.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
   return { data: ctx.getImageData(0, 0, width, height).data, width, height };

@@ -10,6 +10,11 @@
   import { t } from '../i18n/index.svelte.ts';
   import { reward } from '../../services/reward.svelte.ts';
   import { pushBack } from '../../services/back.ts';
+  import { getPref, setPref } from '../../services/prefs.ts';
+  import Stitch from '../components/Stitch.svelte';
+  import Stepper from '../components/Stepper.svelte';
+  import { colorToHex } from '../../core/text.ts';
+  import type { Key } from '../i18n/index.svelte.ts';
 
   let { onclose }: { onclose: () => void } = $props();
   const p = $derived(project.current!);
@@ -37,8 +42,29 @@
   const changesColor = $derived(!!round && flattenRound(round, startColor).endColor !== startColor);
   const stuffNow = $derived(!!piece && piece.stuffing.grams > 0 && !!round && (piece.stuffing.when.match(/\d+/g) ?? ([] as string[])).includes(String(round.number)));
   const percent = $derived(piece ? Math.round(((index + (total ? Math.min(stitches, total) / total : 0)) / piece.rounds.length) * 100) : 0);
+  // El punto que toca ahora (en vez de la vista previa de la vuelta siguiente): símbolo, nombre, lado y color.
+  const flat = $derived(round ? flattenRound(round, startColor, 5000) : null);
+  const current = $derived(flat && stitches < flat.list.length ? flat.list[stitches] : undefined);
+  const currentDef = $derived(current ? defs.get(current.stitchId) : undefined);
+  const currentColor = $derived(current ? p.palette.find((c) => c.id === current.color) : undefined);
+
+  // Ritmo: cada cuántos segundos avanza solo un punto. "manual" = solo al tocar.
+  const PACES = { veryslow: 6, slow: 4, mid: 2.5, fast: 1.5, pro: 0.9 } as const;
+  type Pace = keyof typeof PACES | 'manual' | 'custom';
+  let pace = $state<Pace>('mid');
+  let customSec = $state(3);
+  void getPref<Pace>('weavePace').then((v) => { if (v) pace = v; });
+  void getPref<number>('weaveCustom').then((v) => { if (v) customSec = v; });
+  const setPace = (v: Pace) => { pace = v; setPref('weavePace', v); };
+  const stepMs = $derived(pace === 'manual' ? 0 : (pace === 'custom' ? customSec : PACES[pace]) * 1000);
+  $effect(() => {
+    // Un solo temporizador por punto: tocar a mano lo reinicia; en pausa o al cerrar la vuelta se detiene.
+    void [stitches, index, pieceId];
+    if (paused || !stepMs || !round || stitches >= total || pieceDone && finished) return;
+    const id = setTimeout(() => plus(), stepMs);
+    return () => clearTimeout(id);
+  });
   const text = $derived(round ? describeRound(round, { ...opts, color: startColor }, piece!.workType === 'rows') : '');
-  const nextText = $derived(next ? describeRound(next, { ...opts, color: flattenRound(round!, startColor).endColor }, piece!.workType === 'rows') : '');
   const mmss = (s: number) => `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   const buzz = (ms = 25) => { try { if (!settings.reducedMotion) navigator.vibrate?.(ms); } catch { /* sin vibración */ } };
 
@@ -104,6 +130,7 @@
     const unregisterBack = pushBack(() => void exit());
     removeBack = unregisterBack;
     void keepAwake(true);
+    paused = true; // con avance automático, empieza al tocar ▶ para que no se adelante antes de estar listo
     await load(pieces[0]?.id ?? '');
     tick = setInterval(() => {
       if (document.hidden || paused) return;
@@ -163,8 +190,32 @@
       {#if changesColor}<p class="alert"><Icon name="palette" /> {t('wv.colorChange')}</p>{/if}
       {#if stuffNow}<p class="alert"><Icon name="bear" /> {t('wv.stuff')} ({piece.stuffing.grams} g)</p>{/if}
       {#if alertText}<p class="alert" role="status">{alertText}</p>{/if}
-      {#if next}<p class="next" aria-label={t('wv.next')}>{t('wv.next')}: {nextText}</p>{/if}
+      {#if paused && stepMs}<p class="muted">{t('wv.pressPlay')}</p>{/if}
     </section>
+
+    {#if current && currentDef}
+      <div class="stitchnow" aria-live="polite">
+        <span class="sym"><Stitch symbol={currentDef.symbol} /></span>
+        <span class="info">
+          <small class="muted">{t('wv.nowOf', { n: stitches + 1, total })}</small>
+          <strong>{currentDef.terms[p.terminology].abbr} · {currentDef.terms[p.terminology].name}</strong>
+          {#if current.loop !== 'both'}<span>{t(`loop.${current.loop}` as Key)}</span>{/if}
+        </span>
+        {#if currentColor}<span class="swdot" style="background:{colorToHex(currentColor.color)}" title={currentColor.alias}></span>{/if}
+      </div>
+    {:else if stitches >= total && total > 0}
+      <p class="next">{next ? t('wv.roundEnd') : t('wv.pieceEnd')}</p>
+    {/if}
+
+    <details class="pace" open={false}>
+      <summary>{t('wv.paceTitle')}: <strong>{t(`wv.pace.${pace}` as Key)}</strong></summary>
+      <div class="chips">
+        {#each ['manual', 'veryslow', 'slow', 'mid', 'fast', 'pro', 'custom'] as k (k)}
+          <button aria-pressed={pace === k} onclick={() => setPace(k as Pace)}>{t(`wv.pace.${k}` as Key)}</button>
+        {/each}
+      </div>
+      {#if pace === 'custom'}<Stepper bind:value={customSec} label={t('wv.secPer')} min={1} max={30} onchange={(v) => setPref('weaveCustom', v)} />{/if}
+    </details>
 
     <div class="counter">
       <div class="count" aria-live="off">{stitches}<small> / {total}</small></div>
@@ -188,8 +239,16 @@
   .weave > header select, .weave > header strong { flex: 1; min-width: 0; text-overflow: ellipsis; }
   .weave > header button { min-width: 0; padding-inline: 0.6rem; }
   .now { flex: 1; min-height: 0; overflow-y: auto; align-self: stretch; }
-  .big { font-size: calc(1.9rem * var(--scale, 1)); line-height: 1.3; font-weight: 800; margin: 4px 0 10px; overflow-wrap: anywhere; }
+  .big { font-size: calc(1.35rem * var(--scale, 1)); line-height: 1.3; font-weight: 700; margin: 6px 0 8px; overflow-wrap: anywhere; }
   .next { color: var(--muted); font-size: 1.05rem; }
+  .stitchnow { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 2px solid var(--accent); border-radius: var(--radius); background: var(--surface); margin: 6px 0; }
+  .stitchnow .sym { width: 56px; height: 56px; flex: none; display: grid; place-items: center; }
+  .stitchnow .info { display: grid; gap: 2px; flex: 1; min-width: 0; font-size: 1.125rem; }
+  .stitchnow .swdot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); flex: none; }
+  .pace { flex: none; min-width: 0; max-width: 100%; }
+  .pace :global(.chips) { flex-wrap: wrap; overflow: visible; }
+  .pace summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 6px; }
+  .pace[open] { display: grid; gap: 4px; }
   .alert { background: var(--warn-bg); color: var(--warn-ink); padding: 8px 12px; border-radius: 10px; font-weight: 600; margin: 6px 0; }
   .counter { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
   .count { grid-column: 1 / -1; font-size: 4rem; font-weight: 800; text-align: center; line-height: 1; }

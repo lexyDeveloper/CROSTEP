@@ -17,7 +17,7 @@ test('F01: crear proyecto, paleta y registrar una esfera (CSP activa, sin errore
   await expect(page.getByRole('tab', { name: 'Piezas' })).toBeVisible();
   await page.getByRole('button', { name: /Añadir pieza/ }).first().click();
   // Sugerencia: aplicar 3 veces
-  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Aplicar' }).click();
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Aplicar', exact: true }).click();
   await expect(page.getByText(/V3/).first()).toBeVisible();
   await page.screenshot({ path: 'docs/capturas/03-editor.png' });
   expect(errors).toEqual([]);

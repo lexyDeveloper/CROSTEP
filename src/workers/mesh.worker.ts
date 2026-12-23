@@ -16,6 +16,6 @@ const api = {
 export type MeshApi = typeof api;
 serve(api as never, (r) => {
   const list: Transferable[] = [];
-  for (const m of Object.values(r as Record<string, MeshData>)) list.push(m.positions.buffer, m.normals.buffer, m.colors.buffer, m.rounds.buffer, m.indices.buffer);
+  for (const m of Object.values(r as Record<string, MeshData>)) list.push(m.positions.buffer, m.normals.buffer, m.colors.buffer, m.faceColors.buffer, m.faceRounds.buffer, m.rounds.buffer, m.indices.buffer);
   return list;
 });

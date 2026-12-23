@@ -5,6 +5,8 @@
   import Sheet from '../components/Sheet.svelte';
   import Counters from './workshop/Counters.svelte';
   import Extras from './workshop/Extras.svelte';
+  import Tapestry from './workshop/Tapestry.svelte';
+  import Intro from '../components/Intro.svelte';
   import Calculators from './workshop/Calculators.svelte';
   import Inventory from './workshop/Inventory.svelte';
   import Catalog from './workshop/Catalog.svelte';
@@ -19,7 +21,7 @@
   let { onclose }: { onclose?: () => void } = $props();
   $effect(() => void onclose);
   const ITEMS = [
-    ['weave', 'yarn'], ['counters', 'counter'], ['calc', 'calc'], ['extras', 'palette'], ['inventory', 'spool'], ['swatches', 'ruler'], ['catalog', 'book'], ['templates', 'folder'],
+    ['weave', 'yarn'], ['counters', 'counter'], ['calc', 'calc'], ['tapestry', 'grid'], ['extras', 'palette'], ['inventory', 'spool'], ['swatches', 'ruler'], ['catalog', 'book'], ['templates', 'folder'],
     ['verify', 'verify'], ['account', 'user'], ['security', 'lock'], ['settings', 'settings'], ['help', 'help'], ['about', 'info'],
   ] as const;
   let open = $state<(typeof ITEMS)[number][0] | ''>('');
@@ -38,18 +40,28 @@
 {#if open === 'weave'}{#await import('./Weaving.svelte') then m}<m.default onclose={() => (open = '')} />{/await}
 {:else if open}
   <Sheet title={t(`w.${open}` as Key)} onclose={() => (open = '')}>
-    {#if open === 'counters'}<Counters />
-    {:else if open === 'calc'}<Calculators />
-    {:else if open === 'extras'}<Extras />
-    {:else if open === 'inventory'}<Inventory />
-    {:else if open === 'swatches'}<Swatches />
-    {:else if open === 'catalog'}<Catalog />
-    {:else if open === 'templates'}<Templates />
-    {:else if open === 'verify'}<Verifier />
-    {:else if open === 'account'}<Account />
-    {:else if open === 'security'}<Security />
-    {:else if open === 'settings'}<SettingsPanel />
-    {:else if open === 'help'}<Help />
-    {:else}<About />{/if}
+    <svelte:boundary onerror={(e) => console.warn('workshop', e)}>
+      {#if open === 'counters'}<Intro id="counters" /><Counters />
+      {:else if open === 'calc'}<Intro id="calc" /><Calculators />
+      {:else if open === 'tapestry'}<Tapestry />
+      {:else if open === 'extras'}<Extras />
+      {:else if open === 'inventory'}<Intro id="inventory" /><Inventory />
+      {:else if open === 'swatches'}<Intro id="swatches" /><Swatches />
+      {:else if open === 'catalog'}<Intro id="catalog" /><Catalog />
+      {:else if open === 'templates'}<Intro id="templates" /><Templates />
+      {:else if open === 'verify'}<Intro id="verify" /><Verifier />
+      {:else if open === 'account'}<Intro id="account" /><Account />
+      {:else if open === 'security'}<Intro id="security" /><Security />
+      {:else if open === 'settings'}<SettingsPanel />
+      {:else if open === 'help'}<Help />
+      {:else}<About />{/if}
+      {#snippet failed(error, reset)}
+        <div class="card" role="alert">
+          <p><strong>{t('wi.failed')}</strong></p>
+          <p class="muted">{String((error as Error)?.message ?? error).slice(0, 160)}</p>
+          <button onclick={reset}>{t('wi.retry')}</button>
+        </div>
+      {/snippet}
+    </svelte:boundary>
   </Sheet>
 {/if}

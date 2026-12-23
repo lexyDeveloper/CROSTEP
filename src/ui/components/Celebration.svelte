@@ -13,13 +13,14 @@
   const variant = $derived((celebration.seq % 4) + 1);
   const msgKey = $derived(`cel.${celebration.kind}.${variant}` as Key);
   let layer = $state<HTMLDialogElement>();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-
+  /** Protección contra toques accidentales: el último toque de «siguiente» no debe cerrar la felicitación al aparecer. */
+  const GUARD_MS = 1100;
+  let guarded = $state(true);
   $effect(() => {
     if (!celebration.open) return;
-    clearTimeout(timer);
-    timer = setTimeout(close, celebration.kind === 'project' ? 9000 : 5500);
-    return () => clearTimeout(timer);
+    guarded = true;
+    const id = setTimeout(() => (guarded = false), GUARD_MS);
+    return () => clearTimeout(id);
   });
   /** Las hojas inferiores son <dialog> modales: la felicitación también lo es, para quedar encima y recibir toques. */
   $effect(() => {
@@ -27,13 +28,13 @@
     if (el && !el.open) { try { el.showModal(); } catch { /* sin soporte: queda visible por z-index */ } }
   });
   $effect(() => (celebration.open ? pushBack(close) : undefined));
-  function close() { celebration.open = false; }
+  function close() { if (guarded) return; celebration.open = false; }
   function key(e: KeyboardEvent) { if (e.key === 'Escape') close(); }
 </script>
 
 <svelte:window onkeydown={key} />
 {#if celebration.open && settings.celebrations}
-  <dialog class="cel" bind:this={layer} aria-live="assertive" oncancel={(e) => { e.preventDefault(); close(); }} aria-label={t(`cel.${celebration.kind}.title` as Key)}>
+  <dialog class="cel" bind:this={layer} aria-live="assertive" oncancel={(e) => { e.preventDefault(); close(); }} onclick={(e) => e.stopPropagation()} aria-label={t(`cel.${celebration.kind}.title` as Key)}>
     {#if !settings.reducedMotion}
       <div class="confetti" aria-hidden="true">
         {#each PIECES as c, i (i)}
@@ -42,9 +43,13 @@
       </div>
     {/if}
     <div class="panel">
-      <div class="badge" class:bounce={!settings.reducedMotion}><Icon name={celebration.kind === 'project' ? 'trophy' : celebration.kind === 'piece' ? 'bear' : 'sparkle'} size={72} /></div>
+      <div class="badge" class:bounce={!settings.reducedMotion}><Icon name={celebration.kind === 'project' || celebration.kind === 'goal' ? 'trophy' : celebration.kind === 'piece' ? 'bear' : celebration.kind === 'badge' || celebration.kind === 'level' ? 'star' : 'sparkle'} size={72} /></div>
       <h2>{t(`cel.${celebration.kind}.title` as Key)}</h2>
       <p class="msg">{t(msgKey)}</p>
+      {#each celebration.extras.badges as b (b)}<p class="extra"><Icon name="star" size={18} /> {t('cel.xBadge', { name: t(`bd.${b}` as Key).split(' — ')[0]! })}</p>{/each}
+      {#if celebration.extras.goal}<p class="extra"><Icon name="trophy" size={18} /> {t('cel.xGoal')}</p>{/if}
+      {#if celebration.extras.shieldEarned}<p class="extra"><Icon name="lock" size={18} /> {t('cel.xShield')}</p>{/if}
+      {#if celebration.extras.shieldUsed}<p class="extra"><Icon name="lock" size={18} /> {t('cel.xShieldUsed')}</p>{/if}
       <div class="stats">
         <span class="stat"><Icon name="sparkle" size={20} /> +{celebration.xp} XP</span>
         <span class="stat"><Icon name="flame" size={20} /> {t('cel.streak', { n: progress.streak })}</span>
@@ -54,7 +59,7 @@
         <progress max={span} value={into} aria-hidden="true"></progress>
       </div>
       {#if celebration.leveledUp}<p class="up"><Icon name="star" size={18} /> {t('cel.levelUp', { n: level })}</p>{/if}
-      <button class="primary" onclick={close}>{t('cel.continue')}</button>
+      <button class="primary" onclick={close} disabled={guarded} aria-disabled={guarded}>{t('cel.continue')}</button>
     </div>
   </dialog>
 {/if}

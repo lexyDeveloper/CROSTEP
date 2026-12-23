@@ -21,6 +21,8 @@ export const block = (type: BlockType, over: Partial<PdfBlock> = {}): PdfBlock =
 /** Diseño inicial de una plantilla base: todos los bloques de datos, sin saltos manuales. */
 export function newDesign(template: TemplateName, p: Pick<Pattern, 'pieces' | 'palette' | 'placements' | 'joins'>): PdfDesign {
   const tp = TEMPLATE_PARAMS[template];
+  // Un tapiz (pieza plana de varios colores) se lee mejor en cuadrícula: la gráfica va visible aunque la plantilla no la traiga.
+  const tapestry = p.palette.length > 1 && p.pieces.some((x) => x.workType === 'rows' && x.rounds.length > 1);
   const blocks: PdfBlock[] = [
     block('cover', { align: 'center', size: tp.heroScale }),
     block('spec'),
@@ -28,7 +30,7 @@ export function newDesign(template: TemplateName, p: Pick<Pattern, 'pieces' | 'p
     block('materials'),
     block('abbreviations'),
     block('pieces', { size: template === 'compact' ? 's' : 'm' }),
-    block('chart', { hidden: !tp.showCharts }),
+    block('chart', { hidden: !tp.showCharts && !tapestry }),
     block('assembly', { hidden: p.pieces.length < 2 }),
     block('steps'),
     block('gallery'),

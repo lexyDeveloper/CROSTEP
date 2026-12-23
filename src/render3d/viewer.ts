@@ -3,7 +3,7 @@ import {
   AmbientLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Euler, FrontSide,
   Quaternion,
   Float32BufferAttribute, Group, HemisphereLight, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera,
-  Raycaster, Scene, SphereGeometry, TorusGeometry, Vector2, Vector3, WebGLRenderer,
+  Raycaster, Scene, SphereGeometry, TorusGeometry, Vector2, Vector3, WebGLRenderer, Box3,
 } from 'three';
 import type { Fiber, Pattern } from '../core/types.ts';
 import type { Lod, MeshData } from './geometry.ts';
@@ -130,12 +130,7 @@ export class Viewer {
     for (const inst of layout(p, this.meshes, this.state.explode)) {
       const data = this.meshes[inst.pieceId];
       if (!data || data.triangles === 0) continue;
-      const geo = new BufferGeometry();
-      geo.setAttribute('position', new BufferAttribute(data.positions, 3));
-      geo.setAttribute('normal', new BufferAttribute(data.normals, 3));
-      geo.setAttribute('color', new BufferAttribute(this.shade(data, inst.pieceId), 3));
-      geo.setAttribute('uv', new Float32BufferAttribute(this.uvs(data), 2));
-      geo.setIndex(new BufferAttribute(data.indices, 1));
+      const geo = this.solidGeometry(data, inst.pieceId);
       const mat = new MeshStandardMaterial({
         vertexColors: true, roughness: look.rough, metalness: look.sheen > 0.8 ? 0.6 : 0,
         bumpMap: bump, bumpScale: bump ? 2.2 * look.bump : 0, side: data.open ? DoubleSide : FrontSide,
@@ -151,26 +146,36 @@ export class Viewer {
     this.helpers();
     this.invalidate();
   }
-  private uvs(d: MeshData): number[] {
-    const out = new Array<number>((d.positions.length / 3) * 2);
-    for (let i = 0; i < d.positions.length / 3; i++) {
-      out[i * 2] = Math.atan2(d.positions[i * 3 + 2]!, d.positions[i * 3]!) / (Math.PI * 2);
-      out[i * 2 + 1] = d.positions[i * 3 + 1]! / 60;
-    }
-    return out;
-  }
-  /** Colores por vértice; resaltado y errores se aplican aquí (10.6.3, 10.6.4). */
-  private shade(d: MeshData, pieceId: string): Float32Array {
-    const out = new Float32Array(d.colors);
+  /**
+   * Geometría sin índice: cada triángulo lleva su propio color sólido (el de su punto) y la normal suave
+   * del vértice, así los cortes de color son limpios y el relieve sigue viéndose redondo.
+   */
+  private solidGeometry(d: MeshData, pieceId: string): BufferGeometry {
+    const T = d.indices.length / 3;
+    const pos = new Float32Array(T * 9), nor = new Float32Array(T * 9), col = new Float32Array(T * 9), uv = new Float32Array(T * 6);
     const hl = this.state.highlight;
-    for (let v = 0; v < d.rounds.length; v++) {
-      const round = d.rounds[v]!;
+    for (let t = 0; t < T; t++) {
+      const round = d.faceRounds[t]!;
       const bad = this.state.errorRounds.has(`${pieceId}:${round}`);
       const dim = !!hl && (hl.pieceId !== pieceId || hl.round !== round);
-      if (bad) out.set([0.85, 0.1, 0.1], v * 3);
-      else if (dim) for (let k = 0; k < 3; k++) out[v * 3 + k] = (d.colors[v * 3 + k] ?? 0) * 0.35;
+      const k = dim ? 0.35 : 1;
+      for (let c = 0; c < 3; c++) {
+        const i = d.indices[t * 3 + c]!, o = t * 9 + c * 3;
+        for (let q = 0; q < 3; q++) {
+          pos[o + q] = d.positions[i * 3 + q]!;
+          nor[o + q] = d.normals[i * 3 + q]!;
+          col[o + q] = bad ? [0.85, 0.1, 0.1][q]! : (d.faceColors[t * 3 + q] ?? 0) * k;
+        }
+        uv[t * 6 + c * 2] = Math.atan2(pos[o + 2]!, pos[o]!) / (Math.PI * 2);
+        uv[t * 6 + c * 2 + 1] = pos[o + 1]! / 60;
+      }
     }
-    return out;
+    const geo = new BufferGeometry();
+    geo.setAttribute('position', new BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new BufferAttribute(nor, 3));
+    geo.setAttribute('color', new BufferAttribute(col, 3));
+    geo.setAttribute('uv', new BufferAttribute(uv, 2));
+    return geo;
   }
   private accessories(): void {
     const p = this.pattern;
@@ -239,6 +244,13 @@ export class Viewer {
     this.invalidate();
   }
   /** 10.6.1: escala 1:1 con 96 px CSS por pulgada. */
+  /** Medidas (mm) de lo que se ve, de mayor a menor: la escena está en milímetros reales según la tensión del proyecto. */
+  sizeMm(): [number, number, number] | null {
+    const box = new Box3().setFromObject(this.root);
+    if (box.isEmpty()) return null;
+    const s = box.getSize(new Vector3());
+    return [s.x, s.y, s.z].sort((a, b) => b - a) as [number, number, number];
+  }
   realSize(): void {
     const pxPerMm = 96 / 25.4;
     const h = this.canvas.clientHeight || 300;
@@ -396,8 +408,7 @@ export class Viewer {
     const hit = hits[0];
     if (!hit || hit.faceIndex == null) return;
     const entry = this.meshObjects.find((m) => m.object === hit.object)!;
-    const vertex = entry.data.indices[hit.faceIndex * 3]!;
-    const round = entry.data.rounds[vertex]!;
+    const round = entry.data.faceRounds[hit.faceIndex]!;
     if (round > 0) { navigator.vibrate?.(20); this.events.onselect?.(entry.pieceId, round); }
   }
   private wheel = (e: WheelEvent): void => { e.preventDefault(); this.zoom(e.deltaY > 0 ? 1.1 : 0.9); };

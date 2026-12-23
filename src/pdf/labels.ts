@@ -2,6 +2,18 @@
 export type PdfLang = 'es' | 'en';
 const T = {
   cover: ['Patrón de crochet', 'Crochet pattern'],
+  accessory: ['Accesorio', 'Accessory'],
+  pieceCol: ['Pieza', 'Piece'],
+  separation: ['Separación', 'Spacing'],
+  accSafetyEye: ['Ojos de seguridad', 'Safety eyes'],
+  accButton: ['Botón', 'Button'],
+  accNose: ['Nariz', 'Nose'],
+  accFelt: ['Fieltro', 'Felt'],
+  accRibbon: ['Listón', 'Ribbon'],
+  accEmbroidery: ['Bordado', 'Embroidery'],
+  accFringe: ['Flecos', 'Fringe'],
+  accBell: ['Cascabel', 'Bell'],
+  accCustom: ['Personalizado', 'Custom'],
   by: ['Por', 'By'],
   difficulty: ['Dificultad', 'Difficulty'],
   date: ['Fecha', 'Date'],

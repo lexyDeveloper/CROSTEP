@@ -88,8 +88,13 @@ main { overflow-y: auto; min-height: 0; }
 .swatch { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--ink); flex: none; vertical-align: middle; }
 .symbol path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .stepper { display: flex; align-items: center; gap: 2px; }
-.stepper-label { flex: 1; font-size: 0.875rem; }
-.stepper input { width: 4.5rem !important; text-align: center; font-weight: 700; }
+.stepper { flex-wrap: wrap; }
+.stepper-label { flex: 1 0 100%; font-size: 0.875rem; }
+.stepper button.icon { min-width: 44px; }
+.stepper input { flex: 1 1 3.5rem; min-width: 3.5rem; }
+.sideRow { display: grid; gap: 4px; }
+.chips button.current, .chips button[aria-pressed='true'] { background: var(--accent); color: #fff; border-color: var(--accent); }
+.stepper input { width: auto !important; text-align: center; font-weight: 700; }
 table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
 th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }
 
@@ -169,7 +174,7 @@ button.icon { display: inline-flex; align-items: center; justify-content: center
 
 /* Celebraciones */
 .cel { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; color: inherit; z-index: 1000; display: grid; place-items: center; background: rgba(20, 16, 30, .72); padding: var(--sat) 16px var(--sab); }
-.cel .panel { position: relative; z-index: 2; width: min(92vw, 360px); text-align: center; background: var(--surface, #fff); color: var(--text, #222); border-radius: 22px; padding: 22px 18px; display: grid; gap: 10px; box-shadow: 0 12px 40px rgba(0,0,0,.4); animation: cel-pop .45s cubic-bezier(.2,1.4,.4,1); }
+.cel .panel { position: relative; z-index: 2; width: min(92vw, 360px); text-align: center; background: var(--surface, #fff); color: var(--ink, #1d1b33); border-radius: 22px; padding: 22px 18px; display: grid; gap: 10px; box-shadow: 0 12px 40px rgba(0,0,0,.4); animation: cel-pop .45s cubic-bezier(.2,1.4,.4,1); }
 .cel .badge { color: var(--accent); justify-self: center; }
 .cel .badge.bounce { animation: cel-bounce 1.1s ease-in-out infinite; }
 .cel h2 { margin: 0; font-size: 1.6rem; }
@@ -223,3 +228,10 @@ button.icon { display: inline-flex; align-items: center; justify-content: center
 .warnbox summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; gap: 6px; font-weight: 600; }
 .warnbox { max-height: 28vh; overflow-y: auto; }
 .warnbox ul { margin: 6px 0 2px; padding-left: 18px; display: grid; gap: 4px; }
+
+.intro { margin-bottom: 10px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--sunken); }
+.intro summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-weight: 700; }
+.intro p { margin: 6px 0 2px; }
+
+.cel .extra { margin: 0; display: inline-flex; gap: 6px; align-items: center; justify-content: center; font-weight: 700; color: var(--accent); }
+.cel button.primary:disabled { opacity: .55; }

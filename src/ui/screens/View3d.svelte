@@ -80,6 +80,7 @@ import { getPref, setPref } from '../../services/prefs.ts';
       viewer.state.highlight = selected;
       viewer.setPattern(pat, m);
       if (reframe) viewer.frame();
+      measure();
     } catch {
       if (my === gen) toast(t('failed'), { error: true });
     } finally {
@@ -110,10 +111,19 @@ import { getPref, setPref } from '../../services/prefs.ts';
   });
   onDestroy(() => { ro?.disconnect(); cancelMeshes(); viewer?.dispose(); viewer = null; });
 
+  /** Tamaño real aproximado de lo que se ve (cm), calculado con la tensión de la muestra del proyecto. */
+  let sizeCm = $state<[number, number, number] | null>(null);
+  const noGauge = $derived(!p || p.gauge.stitches <= 0 || p.gauge.rounds <= 0);
+  const fmt = (n: number) => (Math.round(n) / 10).toLocaleString(settings.lang, { maximumFractionDigits: 1 });
+  function measure() {
+    sizeCm = viewer?.sizeMm() ?? null;
+  }
+
   function apply() {
     if (!viewer) return;
     Object.assign(viewer.state, { fiber, texture, explode, turntable, grid, coin, highlight: selected, errorRounds: errors });
     viewer.rebuild();
+    measure();
   }
   // Cambios del proyecto o de la vista regeneran la malla (en worker).
   $effect(() => { void [p?.updatedAt, lod, stuffing, JSON.stringify(preview), JSON.stringify(hidden)]; if (loaded) void refresh(); });
@@ -165,6 +175,18 @@ import { getPref, setPref } from '../../services/prefs.ts';
       <!-- svelte-ignore a11y_no_interactive_element_to_noninteractive_role -->
       <canvas bind:this={canvas} tabindex="0" role="application" aria-label={t('v.aria')} style="width:100%;height:100%;touch-action:none"></canvas>
       {#if busy}<div class="notice" role="status" style="position:absolute;left:8px;top:8px">{t('loading')}</div>{/if}
+      {#if sizeCm}
+        <details class="sizebox" role="note">
+          <summary><strong>{t('v.size', { a: fmt(sizeCm[0]), b: fmt(sizeCm[1]), c: fmt(sizeCm[2]) })}</strong>{#if noGauge} <Icon name="warn" size={14} />{/if}</summary>
+          {#if noGauge}
+            <span>{t('v.sizeNoGauge')}</span>
+            <button onclick={() => { ui.designTab = 'data'; ui.tab = 'design'; }}>{t('v.sizeSetGauge')}</button>
+          {:else}
+            <span>{t('v.sizeGauge', { s: p!.gauge.stitches, r: p!.gauge.rounds })}</span>
+          {/if}
+          {#if grid}<span>{t('v.gridNote')}</span>{/if}
+        </details>
+      {/if}
       <div class="tools">
         <button class="icon" onclick={() => viewer?.frame()} aria-label={t('v.center')}><Icon name="center" /></button>
         <button class="icon" onclick={() => viewer?.zoom(0.8)} aria-label={t('more')}>＋</button>
@@ -245,3 +267,11 @@ import { getPref, setPref } from '../../services/prefs.ts';
     </div>
   </div>
 {/if}
+
+<style>
+  .sizebox { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 70px); display: grid; gap: 2px; padding: 6px 10px; border-radius: 10px;
+    background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--line); font-size: 0.8125rem; }
+  .sizebox summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; gap: 6px; }
+  .sizebox[open] { display: grid; }
+  .sizebox button { justify-self: start; min-height: 36px; }
+</style>

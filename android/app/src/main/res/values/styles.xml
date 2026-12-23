@@ -16,7 +16,12 @@
     </style>
 
 
+    <!-- Pantalla de carga nativa: fondo índigo y el logo de CROSTEP. En Android 12+ la dibuja el sistema
+         con estos dos atributos; en versiones anteriores se usa la imagen @drawable/splash. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">@color/crostepSplash</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>

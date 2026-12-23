@@ -9,9 +9,11 @@ import { tour } from './tour.ts';
 import { lessons } from './lessons.ts';
 import { rewards } from './rewards.ts';
 import { extras } from './extras.ts';
+import { intros } from './intros.ts';
+import { progressText } from './progress.ts';
 
 export type Entry = readonly [es: string, en: string, pt: string, fr: string];
-export const TABLE = { ...core, ...design, ...more, ...publish, ...workshop, ...tour, ...lessons, ...rewards, ...extras } satisfies Record<string, Entry>;
+export const TABLE = { ...core, ...design, ...more, ...publish, ...workshop, ...tour, ...lessons, ...rewards, ...extras, ...intros, ...progressText } satisfies Record<string, Entry>;
 export type Key = keyof typeof TABLE;
 const COLUMN = { es: 0, en: 1, pt: 2, fr: 3 } as const;
 

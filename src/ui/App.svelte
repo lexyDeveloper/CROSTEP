@@ -16,6 +16,7 @@
   import { Native, isNative, fromB64 } from '../adapters/platform.ts';
   import { installExample } from '../services/example.ts';
   import Celebration from './components/Celebration.svelte';
+  import Splash from './components/Splash.svelte';
   import { loadProgress } from '../services/reward.svelte.ts';
   import { configureSound, play } from './sound.ts';
   import { decideBack, handleBack, hasBack } from '../services/back.ts';
@@ -35,6 +36,11 @@
     reg.waiting.postMessage({ type: 'SKIP_WAITING' });
   }
 
+  // Pantalla de carga de marca (2 s). Se omite al automatizar pruebas, salvo que se pida con ?splash=1.
+  const wantSplash = ((): boolean => {
+    try { return new URLSearchParams(location.search).has('splash') || !navigator.webdriver; } catch { return true; }
+  })();
+  let showSplash = $state(wantSplash);
   onMount(async () => {
     safe = !(await boot());
     await loadProgress();
@@ -131,6 +137,7 @@
 </script>
 <svelte:document onclick={tapFeedback} />
 <Celebration />
+{#if showSplash}<Splash ondone={() => (showSplash = false)} />{/if}
 
 {#if !ready}
   <div class="empty" role="status"><span class="brand">CROSTEP</span><p>{t('loading')}</p></div>

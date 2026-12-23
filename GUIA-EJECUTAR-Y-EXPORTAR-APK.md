@@ -96,6 +96,14 @@ Sube el proyecto a un repositorio y agrega estos *secrets* (Settings › Secrets
 - **Plantillas de PDF con vista previa:** al personalizar una plantilla ves cómo quedará (con datos de muestra) y puedes guardarla en **Mis plantillas**, y editarla desde ahí.
 - **Autores:** al importar un `.crostep`, un autor bloqueado por error se desbloquea desde la misma pantalla o desde **Taller › Seguridad**.
 - **Color, tapiz y precio** (Taller): armonías y simulación de daltonismo de tu paleta, colores desde una foto, **imagen a tapiz** (crea una pieza de filas con el cambio de color escrito) y precio sugerido de un producto.
+- **Ícono y pantalla de carga:** ícono propio (ovillo y gancho sobre índigo, con versión monocroma para Android 13+) y pantalla de carga de 2 segundos con el mismo dibujo. Para verlos en el teléfono hay que **recompilar el APK** (`pnpm android:build`) y reinstalarlo; si el ícono viejo sigue, desinstala la app antes.
+- **Color sólido por punto en el 3D:** cada punto se ve de un solo color con cortes limpios (sin manchas ni mezclas). Las hileras de tapiz tejidas de regreso ya no salen en espejo. Prueba: abre un tapiz y mira la vista 3D de frente.
+- **Tamaño real en el 3D:** abajo a la izquierda, "Tamaño real aprox. X × Y × Z cm". Se calcula con la tensión de tu muestra (**Diseñar › Ficha**); si no la has medido se supone 20 puntos y 20 vueltas en 10 cm y la app te lo avisa (el triángulo de advertencia). Cada cuadro de la regla mide 1 cm. Por eso tu muñeco no coincidía: faltaba medir la muestra.
+- **Atajos del editor:** anillo mágico de N puntos, ritmo "a pb + 1 aum/dism × k" y "completar hasta el total" con el punto que elijas; además el **lado del punto** (ambas hebras, solo trasera o solo delantera) por punto o para toda la vuelta.
+- **Modo Tejiendo con ritmo:** muestra el **punto actual** (símbolo, nombre, lado y color) y avanza solo a tu ritmo (manual, muy lento, lento, medio, rápido, avanzado o personalizado). Empieza en pausa: toca ▶ cuando estés lista.
+- **Taller:** cada sección explica qué es y cómo usarla; **Imagen a tapiz** tiene su botón y funciona aun sin proyecto abierto. Con "Bordes nítidos" un QR o un logotipo conserva sus cuadritos.
+- **PDF:** la gráfica de símbolos ya no sale en blanco con hilo claro y continúa en otra línea si la vuelta es larga; los tapices llevan una cuadrícula de color con letras. Los nombres de accesorios salen traducidos.
+- **Progreso:** desde la Biblioteca (nivel, rango, insignias, meta semanal y protectores de racha). La felicitación ya no se cierra sola y su botón se activa tras un instante para evitar toques accidentales.
 - **Etiquetas renombradas** para evitar confusiones: *Ensamble* → **Armado** (se confundía con *estambre*), *Datos* → **Ficha**, *puntos de anclaje* → **puntos de costura**.
 
 ## 8. Problemas frecuentes
@@ -110,7 +118,7 @@ Sube el proyecto a un repositorio y agrega estos *secrets* (Settings › Secrets
 
 ## 9. Mapa del proyecto
 `docs/` (documentación por capítulos, ADR, prototipo, `capturas/`) · `src/` (capas de 3.2) · `tests/` (unit, properties, hostile, fuzz, e2e) · `scripts/` · `android/` · `.github/workflows/`.
-Capturas clave: `docs/capturas/` (13 idioma, 14–21 tutorial, 03 editor, 04 3D, 05–08 publicar, 09 taller, 10 tejiendo).
+Capturas de todas las secciones: `docs/capturas/recorrido/` (y hojas resumen en `docs/capturas/hojas/`).
 
 ## 10. Modo claro / oscuro
 Por defecto el tema es **Automático** y sigue el del teléfono (si tu Android está en oscuro, la app sale oscura). Para cambiarlo: en la pantalla de bienvenida usa **Tema**, o después en **Taller › Ajustes › Tema** (Automático, Claro, Oscuro, Alto contraste). Se guarda en el dispositivo.

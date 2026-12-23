@@ -29,6 +29,10 @@ export interface MeshData {
   rings: RingInfo[];
   bounds: { min: [number, number, number]; max: [number, number, number] };
   flat: boolean;
+  /** Color sólido de cada triángulo (RGB): cada punto se ve de un solo color, sin degradados entre vecinos. */
+  faceColors: Float32Array;
+  /** Número de vuelta de cada triángulo (para resaltar y tocar). */
+  faceRounds: Uint16Array;
   /** Hay un extremo sin cerrar: el interior puede verse y se dibuja por ambas caras. */
   open?: boolean;
   /** Altura del polo superior si la pieza está cerrada (tapa); permite anclar piezas encima. */
@@ -189,7 +193,7 @@ function roundMesh(piece: Piece, defs: ReadonlyMap<string, StitchDef>, gauge: Pi
   const { w, a } = stitchSize(gauge);
   const lim = LOD_LIMITS[lod];
   const empty = { min: [0, 0, 0] as [number, number, number], max: [0, 0, 0] as [number, number, number] };
-  if (!raw.rings.length) return { positions: new Float32Array(), normals: new Float32Array(), colors: new Float32Array(), rounds: new Uint16Array(), indices: new Uint32Array(), triangles: 0, rings: [], bounds: empty, flat: false };
+  if (!raw.rings.length) return { positions: new Float32Array(), normals: new Float32Array(), colors: new Float32Array(), faceColors: new Float32Array(), faceRounds: new Uint16Array(), rounds: new Uint16Array(), indices: new Uint32Array(), triangles: 0, rings: [], bounds: empty, flat: false };
   const stuffed = inflate(raw.rings, w, closed, stuffing);
   const rings = stuffed.rings;
 
@@ -207,6 +211,8 @@ function roundMesh(piece: Piece, defs: ReadonlyMap<string, StitchDef>, gauge: Pi
   const V = counts.reduce((m, c) => m + c, 0) + poleBottom + poleTop;
   const positions = new Float32Array(V * 3), colors = new Float32Array(V * 3), centers = new Float32Array(V * 3);
   const vr = new Uint16Array(V);
+  const frac = new Float32Array(V).fill(NaN), ringNo = new Int32Array(V);
+  const rowColor: ((f: number) => [number, number, number])[] = [];
   const depth = (lod === 'low' ? 0 : lod === 'medium' ? 0.1 : 0.16) * w;
   const aspect = piece.workType === 'oval' ? 1.5 : 1;
   let color = piece.startColor;
@@ -218,6 +224,8 @@ function roundMesh(piece: Piece, defs: ReadonlyMap<string, StitchDef>, gauge: Pi
     const e = usedRounds[i]!;
     const flat = flattenRound(e.round, color, 5000);
     color = flat.endColor;
+    const rowFallback = rgb(palette.get(color) ?? 0xcccccc);
+    rowColor.push((f) => { const L = flat.list.length; const e = L ? flat.list[Math.min(L - 1, Math.floor(f * L))] : undefined; return e ? rgb(palette.get(e.color) ?? 0xcccccc) : rowFallback; });
     const n = counts[i]!;
     const h = a * 0.9;
     starts.push(cursor);
@@ -237,6 +245,7 @@ function roundMesh(piece: Piece, defs: ReadonlyMap<string, StitchDef>, gauge: Pi
       const [cr, cg, cb] = rgb(palette.get(flat.list[li]?.color ?? color) ?? 0xcccccc);
       colors[v] = cr; colors[v + 1] = cg; colors[v + 2] = cb;
       vr[cursor] = ring.roundNumber;
+      frac[cursor] = j / n; ringNo[cursor] = i;
       idx.push(cursor);
       cursor++;
     }
@@ -246,6 +255,8 @@ function roundMesh(piece: Piece, defs: ReadonlyMap<string, StitchDef>, gauge: Pi
   const lastColor = rgb(palette.get(color) ?? 0xcccccc);
   positions[1] = stuffed.bottom; centers[1] = stuffed.bottom; colors.set(first, 0);
   const top = V - 1;
+  ringNo[0] = 0;
+  if (closed) ringNo[top] = used.length - 1;
   if (closed) {
     positions[top * 3 + 1] = stuffed.top ?? used.at(-1)!.y; centers[top * 3 + 1] = positions[top * 3 + 1]!;
     colors.set(lastColor, top * 3);
@@ -256,7 +267,7 @@ function roundMesh(piece: Piece, defs: ReadonlyMap<string, StitchDef>, gauge: Pi
   for (let i = 0; i < ringIdx.length - 1; i++) zip(tri, ringIdx[i]!, ringIdx[i + 1]!);
   if (closed) zip(tri, ringIdx.at(-1)!, [top]);
   tri = orient(positions, centers, tri);
-  const done = finish(positions, colors, vr, new Uint32Array(tri), rings, false);
+  const done = finish(positions, colors, vr, new Uint32Array(tri), rings, false, { frac, ring: ringNo, color: (r, f) => rowColor[r]!(f) });
   done.open = !closed;
   const lastRing = used.at(-1)!;
   const maxRadius = Math.max(...rings.map((x) => x.radius));
@@ -272,7 +283,7 @@ function flatMesh(piece: Piece, defs: ReadonlyMap<string, StitchDef>, gauge: Pic
   const rounds = expandRounds(piece, defs).filter((r) => r.count.produced > 0);
   const rows = rounds.length;
   const empty = { min: [0, 0, 0] as [number, number, number], max: [0, 0, 0] as [number, number, number] };
-  if (!rows) return { positions: new Float32Array(), normals: new Float32Array(), colors: new Float32Array(), rounds: new Uint16Array(), indices: new Uint32Array(), triangles: 0, rings: [], bounds: empty, flat: true };
+  if (!rows) return { positions: new Float32Array(), normals: new Float32Array(), colors: new Float32Array(), faceColors: new Float32Array(), faceRounds: new Uint16Array(), rounds: new Uint16Array(), indices: new Uint32Array(), triangles: 0, rings: [], bounds: empty, flat: true };
   const lim = LOD_LIMITS[lod];
   const hasStuff = piece.rounds.some((r) => r.instructions.some((i) => i.kind === 'action' && i.actionId === 'stuff'));
   const sf = Math.max(0, stuffing) * (hasStuff ? 1 : 0.45);
@@ -283,20 +294,28 @@ function flatMesh(piece: Piece, defs: ReadonlyMap<string, StitchDef>, gauge: Pic
   const d0 = Math.max(0.5 * w, Math.min(tMax * 1.1, 0.5 * Math.min(wMax, H)));
   let k = lod === 'low' ? 1 : lod === 'medium' ? 3 : 5;
   const colsOf = (kk: number) => rounds.map((r) => Math.max(2, Math.min(lim.segments * 2, r.count.produced * kk)));
-  while (k > 1 && colsOf(k).reduce((m, c) => m + 4 * c, 0) > lim.triangles) k--;
+  while (k > 1 && colsOf(k).reduce((m, c) => m + 8 * c, 0) > lim.triangles) k--;
   const cols = colsOf(k);
   const depth = (lod === 'low' ? 0 : lod === 'medium' ? 0.06 : 0.1) * w;
 
-  const ringsSpec: { y: number; W: number; c: number; round: number; flatIdx: number; edgeRing: boolean }[] = [];
-  ringsSpec.push({ y: 0, W: widths[0]!, c: cols[0]!, round: rounds[0]!.number, flatIdx: 0, edgeRing: true });
-  rounds.forEach((r, i) => ringsSpec.push({ y: (i + 0.5) * a, W: widths[i]!, c: cols[i]!, round: r.number, flatIdx: i, edgeRing: false }));
-  ringsSpec.push({ y: H, W: widths.at(-1)!, c: cols.at(-1)!, round: rounds.at(-1)!.number, flatIdx: rows - 1, edgeRing: true });
+  // Anillos: costura inferior, y por cada hilera un anillo en su centro (relieve) y otro en su límite superior.
+  // Así cada franja de triángulos cae dentro de UNA sola hilera y su color no se mezcla con la vecina.
+  const ringsSpec: { y: number; W: number; c: number; round: number; flatIdx: number; edgeRing: boolean; center: boolean; seq: number }[] = [];
+  ringsSpec.push({ y: 0, W: widths[0]!, c: cols[0]!, round: rounds[0]!.number, flatIdx: 0, edgeRing: true, center: false, seq: 0 });
+  rounds.forEach((r, i) => {
+    ringsSpec.push({ y: (i + 0.5) * a, W: widths[i]!, c: cols[i]!, round: r.number, flatIdx: i, edgeRing: false, center: true, seq: 2 * i + 1 });
+    const last = i === rows - 1;
+    const nextW = last ? widths[i]! : (widths[i]! + widths[i + 1]!) / 2;
+    const nextC = last ? cols[i]! : Math.max(cols[i]!, cols[i + 1]!);
+    ringsSpec.push({ y: (i + 1) * a, W: nextW, c: nextC, round: r.number, flatIdx: i, edgeRing: last, center: false, seq: 2 * i + 2 });
+  });
 
   let color = piece.startColor;
   const rowFlat = rounds.map((r) => { const f = flattenRound(r.round, color, 5000); color = f.endColor; return f; });
   const V = ringsSpec.reduce((m, r) => m + (r.edgeRing ? r.c + 1 : 2 * r.c), 0);
   const positions = new Float32Array(V * 3), colors = new Float32Array(V * 3), centers = new Float32Array(V * 3);
   const vr = new Uint16Array(V);
+  const fracAt = new Float32Array(V).fill(NaN), ringNo = new Int32Array(V);
   const ringIdx: number[][] = [];
   let cursor = 0;
   for (const ring of ringsSpec) {
@@ -317,17 +336,19 @@ function flatMesh(piece: Piece, defs: ReadonlyMap<string, StitchDef>, gauge: Pic
       const frac = ((front ? t * ring.c : (1 - t) * ring.c) % 1);
       const stitchPos = k === 1 ? 0.5 : (col % 1 === 0 ? ((((front ? t : 1 - t) * ring.c) % k) + 0.5) / k : 0.5);
       void frac;
-      if (depth && !ring.edgeRing) z += depth * bumpShape(Math.min(0.999, Math.max(0.001, stitchPos))) * (z > 0.2 * w ? 1 : z / (0.2 * w));
+      if (depth && ring.center) z += depth * bumpShape(Math.min(0.999, Math.max(0.001, stitchPos))) * (z > 0.2 * w ? 1 : z / (0.2 * w));
       const sign = front ? 1 : -1;
       const v = cursor * 3;
       positions[v] = x;
-      positions[v + 1] = ring.y + (depth && !ring.edgeRing ? 0.1 * a * (Math.abs(2 * stitchPos - 1) - 0.5) : 0);
+      positions[v + 1] = ring.y + (depth && ring.center ? 0.1 * a * (Math.abs(2 * stitchPos - 1) - 0.5) : 0);
       positions[v + 2] = sign * z;
       centers[v] = 0; centers[v + 1] = ring.y; centers[v + 2] = 0;
-      const li = flat.list.length ? Math.min(flat.list.length - 1, Math.floor(((front ? t : 1 - t)) * flat.list.length)) : 0;
+      const along = rounds[ring.flatIdx]!.round.direction === 'ws' ? 1 - (front ? t : 1 - t) : (front ? t : 1 - t);
+      const li = flat.list.length ? Math.min(flat.list.length - 1, Math.floor(along * flat.list.length)) : 0;
       const [cr, cg, cb] = rgb(palette.get(flat.list[li]?.color ?? color) ?? 0xcccccc);
       colors[v] = cr; colors[v + 1] = cg; colors[v + 2] = cb;
       vr[cursor] = ring.round;
+      fracAt[cursor] = front ? t : 1 - t; ringNo[cursor] = ring.seq;
       idx.push(cursor);
       cursor++;
     }
@@ -336,12 +357,58 @@ function flatMesh(piece: Piece, defs: ReadonlyMap<string, StitchDef>, gauge: Pic
   let tri: number[] = [];
   for (let i = 0; i < ringIdx.length - 1; i++) zip(tri, ringIdx[i]!, ringIdx[i + 1]!);
   tri = orient(positions, centers, tri);
-  const done = finish(positions, colors, vr, new Uint32Array(tri), [], true);
+  const rowFallback = rowFlat.map((f) => rgb(palette.get(f.endColor) ?? 0xcccccc));
+  const done = finish(positions, colors, vr, new Uint32Array(tri), [], true, {
+    frac: fracAt, ring: ringNo,
+    color: (seq, f) => {
+      const r = Math.min(rows - 1, Math.max(0, (seq - 1) >> 1));
+      const fl = rowFlat[r]!.list, L = fl.length;
+      // Las hileras tejidas de regreso (revés) se recorren de derecha a izquierda: el punto 1 queda a la derecha.
+      const g = rounds[r]!.round.direction === 'ws' ? 1 - f : f;
+      const e = L ? fl[Math.min(L - 1, Math.max(0, Math.floor(g * L)))] : undefined;
+      return e ? rgb(palette.get(e.color) ?? 0xcccccc) : rowFallback[r]!;
+    },
+  });
   done.open = false;
   return done;
 }
 
-function finish(positions: Float32Array, colors: Float32Array, rounds: Uint16Array, indices: Uint32Array, rings: RingInfo[], flat: boolean): MeshData {
+/** Datos para pintar cada triángulo con el color de SU punto: posición dentro de la vuelta y orden de la vuelta. */
+interface Painter {
+  /** Fracción 0..1 a lo largo de la vuelta (NaN en los polos). */
+  frac: Float32Array;
+  /** Orden de la vuelta (no el número de vuelta): decide qué fila "pertenece" a cada triángulo. */
+  ring: Int32Array;
+  /** Color de una celda: fila y fracción. */
+  color: (ring: number, f: number) => [number, number, number];
+}
+
+function paintFaces(indices: Uint32Array, rounds: Uint16Array, pt: Painter): { faceColors: Float32Array; faceRounds: Uint16Array } {
+  const T = indices.length / 3;
+  const faceColors = new Float32Array(T * 3), faceRounds = new Uint16Array(T);
+  for (let t = 0; t < T; t++) {
+    const v = [indices[t * 3]!, indices[t * 3 + 1]!, indices[t * 3 + 2]!];
+    let top = -1, round = 0;
+    for (const i of v) top = Math.max(top, pt.ring[i]!);
+    const fr: number[] = [];
+    for (const i of v) {
+      if (pt.ring[i] === top) round = Math.max(round, rounds[i]!);
+      const f = pt.frac[i]!;
+      if (Number.isFinite(f)) fr.push(f);
+    }
+    // Un triángulo que cruza la costura (fracciones cerca de 1 y de 0) se mide como si la vuelta continuara.
+    if (fr.length && Math.max(...fr) - Math.min(...fr) > 0.6) for (let i = 0; i < fr.length; i++) if (fr[i]! < 0.5) fr[i] = fr[i]! + 1;
+    let f = fr.length ? fr.reduce((m, x) => m + x, 0) / fr.length : 0;
+    if (f >= 1) f -= 1;
+    const [r, g, b] = pt.color(top, f);
+    faceColors[t * 3] = r; faceColors[t * 3 + 1] = g; faceColors[t * 3 + 2] = b;
+    faceRounds[t] = round;
+  }
+  return { faceColors, faceRounds };
+}
+
+function finish(positions: Float32Array, colors: Float32Array, rounds: Uint16Array, indices: Uint32Array, rings: RingInfo[], flat: boolean, paint: Painter): MeshData {
+  const faces = paintFaces(indices, rounds, paint);
   const normals = new Float32Array(positions.length);
   for (let i = 0; i < indices.length; i += 3) {
     const ia = indices[i]! * 3, ib = indices[i + 1]! * 3, ic = indices[i + 2]! * 3;
@@ -358,7 +425,7 @@ function finish(positions: Float32Array, colors: Float32Array, rounds: Uint16Arr
   const max: [number, number, number] = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < positions.length; i += 3)
     for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k]!, positions[i + k]!); max[k] = Math.max(max[k]!, positions[i + k]!); }
-  return { positions, normals, colors, rounds, indices, triangles: indices.length / 3, rings, bounds: { min, max }, flat };
+  return { positions, normals, colors, ...faces, rounds, indices, triangles: indices.length / 3, rings, bounds: { min, max }, flat };
 }
 
 /** Punto de la superficie de una pieza para un anclaje (vuelta, ángulo, desplazamiento) y su normal. */

@@ -5,9 +5,9 @@
   import { CVD, colorDistance, harmonies, productPrice, quantize, simulateCvd } from '../../../core/calculators.ts';
   import { LIMITS } from '../../../core/limits.ts';
   import { paletteEntry } from '../../../core/project.ts';
-  import { MAX_TAPESTRY_COLORS, MAX_TAPESTRY_SIDE, buildTapestry, planTapestry, type TapestryPlan } from '../../../core/tapestry.ts';
   import { project, update } from '../../../services/app.svelte.ts';
   import { t } from '../../i18n/index.svelte.ts';
+  import Intro from '../../components/Intro.svelte';
 
   const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
   const KINDS = Object.keys(CVD) as (keyof typeof CVD)[];
@@ -47,58 +47,13 @@
     msg = t('x.added');
   }
 
-  // ---- Imagen a tapiz -----------------------------------------------------
-  let width = $state(40);
-  let colors = $state(4);
-  let source: Uint8Array | null = null;
-  let plan = $state<TapestryPlan | null>(null);
-  let canvas: HTMLCanvasElement | undefined = $state();
-
-  async function chooseImage(): Promise<void> {
-    msg = '';
-    const f = await pickFile('image/*').catch(() => null);
-    if (!f) return;
-    source = f.bytes;
-    await rebuild();
-  }
-  async function rebuild(): Promise<void> {
-    if (!source) return;
-    busy = true;
-    try {
-      let w = Math.min(MAX_TAPESTRY_SIDE, Math.max(8, Math.round(width)));
-      let img = await pixels(source, w);
-      if (img.height > MAX_TAPESTRY_SIDE) { w = Math.max(8, Math.floor((w * MAX_TAPESTRY_SIDE) / img.height)); img = await pixels(source, w); }
-      plan = planTapestry({ rgba: img.data, width: img.width, height: img.height, colors });
-    } catch { plan = null; msg = t('x.badImage'); } finally { busy = false; }
-  }
-  $effect(() => {
-    if (!plan || !canvas) return;
-    const cell = Math.max(2, Math.floor(300 / plan.width));
-    canvas.width = plan.width * cell;
-    canvas.height = plan.height * cell;
-    const g = canvas.getContext('2d');
-    if (!g) return;
-    plan.cells.forEach((c, i) => {
-      g.fillStyle = hex(plan!.palette[c]!);
-      g.fillRect((i % plan!.width) * cell, Math.floor(i / plan!.width) * cell, cell, cell);
-    });
-  });
-  function createPiece(): void {
-    if (!p || !plan) return;
-    const free = LIMITS.palette - p.palette.length;
-    if (plan.palette.length > free) { msg = t('x.tooMany', { n: plan.palette.length }); return; }
-    const name = t('x.tapName');
-    const { piece, palette } = buildTapestry(plan, name, p.palette.length, (n) => t('x.tapAlias', { n }));
-    update((q) => { q.palette.push(...palette); q.pieces.push(piece); });
-    msg = t('x.created', { name, rows: plan.height });
-  }
-
   // ---- Precio de producto -------------------------------------------------
   let yarnCost = $state(60), stuffCost = $state(15), hours = $state(5), rate = $state(50), margin = $state(30);
   const price = $derived(productPrice(yarnCost, stuffCost, hours, rate, margin));
   const num = (set: (n: number) => void) => (e: Event) => set(Number((e.currentTarget as HTMLInputElement).value) || 0);
 </script>
 
+<Intro id="extras" />
 <div style="display:grid;gap:10px">
   {#if msg}<p class="card" role="status">{msg}</p>{/if}
 
@@ -137,23 +92,6 @@
           </button>
         {/each}
       </div>
-    {/if}
-  </details>
-
-  <details class="card">
-    <summary>{t('x.tapestry')}</summary>
-    <p class="muted">{t('x.tapestryHint')}</p>
-    {#if !p}<p>{t('x.noProject')}</p>{:else}
-      <label>{t('x.stitchesWide')}
-        <input type="number" inputmode="numeric" min="8" max={MAX_TAPESTRY_SIDE} bind:value={width} onchange={rebuild} /></label>
-      <label>{t('x.colorsCount')}
-        <input type="number" inputmode="numeric" min="2" max={MAX_TAPESTRY_COLORS} bind:value={colors} onchange={rebuild} /></label>
-      <button onclick={chooseImage} disabled={busy}><Icon name="camera" size={20} /> {t('x.pickPhoto')}</button>
-      {#if plan}
-        <p class="muted">{t('x.size', { w: plan.width, h: plan.height })}</p>
-        <canvas bind:this={canvas} aria-label={t('x.preview')} style="max-width:100%;image-rendering:pixelated;border:2px solid var(--line);border-radius:8px"></canvas>
-        <button class="primary" onclick={createPiece}>{t('x.create')}</button>
-      {/if}
     {/if}
   </details>
 

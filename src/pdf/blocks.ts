@@ -100,7 +100,7 @@ const palette: Draw = (c, b) => {
 
 const materials: Draw = (c) => {
   const { d, p, L } = c;
-  const rows = materialTable(p, c.accessoryName).map((m) => ['☐', `${m.name || m.kind}${m.spec ? ` — ${m.spec}` : ''}`, `${m.quantity} ${m.unit}`]);
+  const rows = materialTable(p, c.accessoryName).map((m) => ['[  ]', `${m.name || m.kind}${m.spec ? ` — ${m.spec}` : ''}`, `${m.quantity} ${m.unit}`]);
   if (!rows.length) return;
   d.heading(1, L('materials'), c.accent);
   d.table([{ w: 0.5, head: '' }, { w: 5, head: '' }, { w: 1.6, head: L('quantity'), align: 'right' }], rows, { head: false });
@@ -148,23 +148,101 @@ const piecesBlock: Draw = (c, b) => {
   void p;
 };
 
+/** Letra de cada color de la paleta (A, B, C…); pasada la Z se numera. */
+const colorLetter = (i: number): string => (i < 26 ? String.fromCharCode(65 + i) : String(i + 1));
+
+/** Una hilera por línea de símbolos; si no cabe, continúa en otra línea (nunca se corta ni se deja en blanco). */
+function symbolRows(c: Ctx, piece: Piece, cell: number): void {
+  const { d } = c;
+  const cap = Math.max(4, Math.floor((d.colW - 40) / cell));
+  let color = piece.startColor;
+  for (const r of piece.rounds) {
+    const f = flattenRound(r, color, 5000);
+    color = f.endColor;
+    const label = d.safe(roundLabel(r, c.lang, piece.workType === 'rows'));
+    const total = f.list.length;
+    for (let from = 0; from < Math.max(1, total); from += cap) {
+      d.need(cell + 3);
+      d.page.drawText(from === 0 ? label : '', { x: d.x, y: d.y - cell + 3, size: 7, font: d.f.regular, color: d.muted });
+      f.list.slice(from, from + cap).forEach((s, i) => {
+        // Celda del color del hilo y símbolo en tinta o blanco según el contraste: con hilo blanco el símbolo no puede ir en blanco.
+        const yarn = c.p.palette.find((e) => e.id === s.color)?.color ?? 0xcccccc;
+        const lum = ((yarn >> 16) & 255) * 0.3 + ((yarn >> 8) & 255) * 0.59 + (yarn & 255) * 0.11;
+        const x = d.x + 36 + i * cell;
+        if (d.mode !== 'ink') d.page.drawRectangle({ x, y: d.y - cell, width: cell - 1, height: cell - 1, color: d.tone(yarn), borderColor: rgb(0.6, 0.6, 0.65), borderWidth: 0.3 });
+        d.symbol(c.defs.get(s.stitchId)?.symbol ?? 'custom', x + 1, d.y - 1, cell - 4, d.mode === 'ink' || lum > 140 ? d.ink : rgb(1, 1, 1));
+      });
+      if (total > cap && from + cap < total) d.page.drawText('>>', { x: d.x + 36 + cap * cell, y: d.y - cell + 3, size: 8, font: d.f.bold, color: d.muted });
+      d.y -= cell + 3;
+    }
+  }
+}
+
+/**
+ * Gráfica de tapiz: una celda por punto, como se ve la labor terminada. Se lee de abajo hacia arriba;
+ * las hileras de revés van de derecha a izquierda (flecha). En modo "ahorro de tinta" la celda lleva solo la letra.
+ */
+function colorGrid(c: Ctx, piece: Piece): void {
+  const { d, p } = c;
+  const rows: { list: { color: string }[]; ws: boolean; n: number }[] = [];
+  let color = piece.startColor;
+  piece.rounds.forEach((r, i) => {
+    const f = flattenRound(r, color, 5000);
+    color = f.endColor;
+    rows.push({ list: f.list, ws: r.direction === 'ws', n: i + 1 });
+  });
+  const cols = Math.max(1, ...rows.map((r) => r.list.length));
+  const cell = Math.max(7, Math.min(18, Math.floor((d.colW - 44) / cols)));
+  const letter = (id: string): string => colorLetter(Math.max(0, p.palette.findIndex((e) => e.id === id)));
+  const used = [...new Set(rows.flatMap((r) => r.list.map((x) => x.color)))];
+  // Leyenda
+  d.need(cell + 8);
+  let lx = d.x;
+  for (const id of used) {
+    const e = p.palette.find((x) => x.id === id);
+    if (!e) continue;
+    const text = `${letter(id)} = ${e.alias}${e.colorName ? ` (${e.colorName})` : ''}`;
+    const w = 16 + d.f.regular.widthOfTextAtSize(d.safe(text), 7) + 10;
+    if (lx + w > d.x + d.colW) { lx = d.x; d.y -= 14; d.need(14); }
+    d.swatch(lx, d.y, 10, e.color, p.palette.indexOf(e));
+    d.page.drawText(d.safe(text), { x: lx + 14, y: d.y - 8, size: 7, font: d.f.regular, color: d.ink });
+    lx += w;
+  }
+  d.y -= 18;
+  for (const row of [...rows].reverse()) {
+    d.need(cell + 1);
+    const cells = row.ws ? [...row.list].reverse() : row.list;
+    // Número de hilera en el lado donde empieza a tejerse y flecha de dirección.
+    const x0 = d.x + 34;
+    const tag = row.ws ? `< ${row.n}` : `${row.n} >`;
+    d.page.drawText(d.safe(tag), { x: row.ws ? x0 + cols * cell + 3 : d.x, y: d.y - cell + 2.5, size: 6.5, font: d.f.regular, color: d.muted });
+    cells.forEach((st, i) => {
+      const e = p.palette.find((x) => x.id === st.color);
+      const px = x0 + i * cell;
+      if (d.mode !== 'ink') {
+        d.page.drawRectangle({ x: px, y: d.y - cell, width: cell, height: cell, color: d.tone(e?.color ?? 0xcccccc), borderColor: rgb(0.55, 0.55, 0.6), borderWidth: 0.25 });
+        d.inkArea += cell * cell;
+      } else d.page.drawRectangle({ x: px, y: d.y - cell, width: cell, height: cell, borderColor: d.ink, borderWidth: 0.3 });
+      if (cell >= 9) {
+        const dark = d.mode === 'ink' || ((e?.color ?? 0xcccccc) >> 16 & 255) * 0.3 + ((e?.color ?? 0xcccccc) >> 8 & 255) * 0.59 + ((e?.color ?? 0xcccccc) & 255) * 0.11 > 140;
+        d.page.drawText(letter(st.color), { x: px + cell / 2 - 2.2, y: d.y - cell / 2 - 2.4, size: Math.min(8, cell - 3), font: d.f.regular, color: dark ? d.ink : rgb(1, 1, 1) });
+      }
+    });
+    d.y -= cell + 0.5;
+  }
+}
+
 const chart: Draw = (c, b) => {
   const { d, L } = c;
   d.heading(1, L('chart'), c.accent);
   const cell = b.size === 'l' ? 20 : b.size === 's' ? 11 : 15;
-  const cap = Math.max(4, Math.floor((d.colW - 40) / cell));
   for (const piece of c.pieces) {
     d.heading(2, piece.name, c.accent);
-    let color = piece.startColor;
-    for (const r of piece.rounds) {
-      const f = flattenRound(r, color, cap + 1);
-      color = f.endColor;
-      d.need(cell + 3);
-      d.page.drawText(d.safe(roundLabel(r, c.lang, piece.workType === 'rows')), { x: d.x, y: d.y - cell + 3, size: 7, font: d.f.regular, color: d.muted });
-      f.list.slice(0, cap).forEach((s, i) => d.symbol(c.defs.get(s.stitchId)?.symbol ?? 'custom', d.x + 36 + i * cell, d.y, cell - 2, d.tone(c.p.palette.find((e) => e.id === s.color)?.color ?? 0x222222)));
-      if (f.list.length > cap) d.page.drawText('…', { x: d.x + 36 + cap * cell, y: d.y - cell + 3, size: 9, font: d.f.bold, color: d.ink });
-      d.y -= cell + 3;
-    }
+    // Pieza plana de un solo tipo de punto con varios colores = tapiz: se dibuja como cuadrícula de color.
+    const flatSingle = piece.workType === 'rows' && piece.rounds.length > 1 && c.p.palette.length > 1
+      && piece.rounds.every((r) => r.instructions.every((i) => i.kind !== 'stitch' || i.stitchId === 'sc'));
+    if (flatSingle) colorGrid(c, piece);
+    else symbolRows(c, piece, cell);
     d.space(8);
   }
 };
@@ -233,7 +311,7 @@ const measures: Draw = (c) => {
     const a = piece?.anchors.find((q) => q.id === x.anchorRef);
     return [c.accessoryName(x.type), piece?.name ?? '?', a ? `${a.roundNumber} / ${Math.round(a.angle)}°` : '—', `${x.count} × ${x.sizeMm} mm`, `${x.separation} mm`];
   });
-  d.table([{ w: 2, head: L('materials').split(' ')[0]! }, { w: 2, head: '' }, { w: 1.6, head: L('round') }, { w: 2, head: L('quantity') }, { w: 1.2, head: '↔' }], rows);
+  d.table([{ w: 2, head: L('accessory') }, { w: 2, head: L('pieceCol') }, { w: 1.6, head: L('round') }, { w: 2, head: L('quantity') }, { w: 1.6, head: L('separation') }], rows);
 };
 
 const tips: Draw = (c, b) => {
@@ -275,9 +353,9 @@ const shopping: Draw = (c) => {
   d.heading(1, L('shopping'), c.accent);
   const yarn = yarnUsage(p, 0.1, new Set(c.pieces.map((x) => x.id))).map((u) => {
     const e = p.palette.find((q) => q.id === u.colorRef);
-    return ['☐', `${e?.alias ?? ''} ${e?.colorName ?? ''}`, `${u.skeins} × ${e?.metersPerSkein ?? 0} m`];
+    return ['[  ]', `${e?.alias ?? ''} ${e?.colorName ?? ''}`, `${u.skeins} × ${e?.metersPerSkein ?? 0} m`];
   });
-  const mats = materialTable(p, c.accessoryName).map((m) => ['☐', `${m.name || m.kind}${m.spec ? ` — ${m.spec}` : ''}`, `${m.quantity} ${m.unit}`]);
+  const mats = materialTable(p, c.accessoryName).map((m) => ['[  ]', `${m.name || m.kind}${m.spec ? ` — ${m.spec}` : ''}`, `${m.quantity} ${m.unit}`]);
   d.table([{ w: 0.5, head: '' }, { w: 5, head: '' }, { w: 1.8, head: L('quantity'), align: 'right' }], [...yarn, ...mats], { head: false });
 };
 

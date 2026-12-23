@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { dismissCelebration } from './helpers.ts';
 
 test('F05–F07: generar PDF, exportar .crostep sellado y armar paquete de venta', async ({ page }) => {
   const errors: string[] = [];
@@ -18,6 +19,7 @@ test('F05–F07: generar PDF, exportar .crostep sellado y armar paquete de venta
   const dl = page.waitForEvent('download', { timeout: 60000 });
   await page.getByRole('button', { name: 'Generar PDF' }).click();
   const pdf = await dl;
+  await dismissCelebration(page);
   const path = await pdf.path();
   const head = readFileSync(path).subarray(0, 5).toString();
   expect(head).toBe('%PDF-');
@@ -39,6 +41,7 @@ test('F05–F07: generar PDF, exportar .crostep sellado y armar paquete de venta
   const dl2 = page.waitForEvent('download', { timeout: 60000 });
   await page.getByRole('button', { name: 'Exportar', exact: true }).click();
   const f = await dl2;
+  await dismissCelebration(page);
   expect(f.suggestedFilename()).toMatch(/\.crostep$/);
   const bytes = readFileSync((await f.path())!);
   expect(bytes.includes(Buffer.from('Muneco de prueba'))).toBe(false); // cifrado: el título no aparece en claro

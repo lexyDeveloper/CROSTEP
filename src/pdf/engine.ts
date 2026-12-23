@@ -49,7 +49,10 @@ export async function generatePdf(input: PdfInput): Promise<PdfResult> {
     p, d, L, lang: o.labels, defs: stitchMap(p.customStitches), accent: design.accent, pieces, media, renders,
     showPhotos: o.images === 'photos' || o.images === 'both', showRenders: o.images === 'renders' || o.images === 'both',
     fingerprint: input.fingerprint,
-    accessoryName: (k) => k,
+    accessoryName: (k) => {
+      const key = `acc${k.charAt(0).toUpperCase()}${k.slice(1)}` as Parameters<typeof L>[0];
+      try { return L(key); } catch { return k; } // tipo sin etiqueta: se imprime su nombre interno
+    },
   };
   const allow = SCOPE_BLOCKS[o.scope];
   const blocks = design.blocks.filter((b) => !b.hidden && (!allow || allow.includes(b.type) || b.type === 'pagebreak' || b.type === 'divider'));

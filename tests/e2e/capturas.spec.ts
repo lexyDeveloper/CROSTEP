@@ -1,5 +1,6 @@
 /** Recorrido de capturas de TODAS las secciones con un ejemplo básico (no es una prueba de regresión: documenta la interfaz). */
 import { expect, test, type Page } from '@playwright/test';
+import { dismissCelebration } from './helpers.ts';
 
 const DIR = 'docs/capturas/recorrido';
 let n = 0;
@@ -63,7 +64,9 @@ test('capturas de todas las secciones', async ({ page }) => {
   await page.getByRole('button', { name: 'Generar PDF' }).click();
   await (await dl).saveAs('docs/capturas/recorrido/ejemplo-osito.pdf');
   await shot(page, 'publicar-pdf-generado');
-  await page.waitForTimeout(7000); // que el aviso desaparezca y no tape las siguientes capturas
+  await page.waitForTimeout(1500);
+  await shot(page, 'publicar-felicitacion');
+  await dismissCelebration(page); // la felicitación ya no se cierra sola
   await page.getByRole('button', { name: 'Editar páginas' }).click();
   await shot(page, 'publicar-editor-paginas');
   await page.getByRole('button', { name: /Cerrar|Listo/ }).first().click();

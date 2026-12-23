@@ -6,6 +6,10 @@
   import { t } from '../i18n/index.svelte.ts';
   import { pickFile } from '../../adapters/files.ts';
   import NewProject from './NewProject.svelte';
+  import Progress from './Progress.svelte';
+  import { levelOf, progress } from '../../services/reward.svelte.ts';
+  import { rankKey } from '../../core/gamification.ts';
+  import type { Key } from '../i18n/index.svelte.ts';
   import ImportPreview from './ImportPreview.svelte';
   import Trash from './Trash.svelte';
 
@@ -15,6 +19,7 @@
   let mode = $state<'list' | 'grid'>((() => { try { return (localStorage.getItem('crostep.view') as 'list' | 'grid') || 'list'; } catch { return 'list'; } })());
   let creating = $state(false);
   let trash = $state(false);
+  let showProgress = $state(false);
   let incoming = $state<{ name: string; bytes: Uint8Array } | null>(null);
   $effect(() => { if (ui.incoming) { incoming = ui.incoming; ui.incoming = null; } });
 
@@ -40,6 +45,13 @@
 </script>
 
 <div class="page">
+  <button class="card row progress-card" style="text-align:left;min-height:56px;width:100%" onclick={() => (showProgress = true)}>
+    <span class="wicon"><Icon name="trophy" size={28} /></span>
+    <span class="grow"><strong>{t('cel.level', { n: levelOf(progress.xp) })} · {t(rankKey(levelOf(progress.xp)) as Key)}</strong><br />
+      <small class="muted">{t('pg.cardLine', { s: progress.streak, n: progress.weekRounds, goal: progress.weekGoal })}</small></span>
+    <Icon name="next" size={20} />
+  </button>
+
   <div class="row">
     <input class="grow" type="search" bind:value={query} placeholder={t('lib.search')} aria-label={t('lib.search')} />
     <button class="icon" onclick={() => (mode = mode === 'list' ? 'grid' : 'list')} aria-label={mode === 'list' ? t('lib.grid') : t('lib.list')}><Icon name={mode === 'list' ? 'grid' : 'list'} /></button>
@@ -79,3 +91,4 @@
 {#if creating}<NewProject onclose={() => (creating = false)} />{/if}
 {#if incoming}<ImportPreview file={incoming} onclose={() => (incoming = null)} />{/if}
 {#if trash}<Trash onclose={() => (trash = false)} />{/if}
+{#if showProgress}<Progress onclose={() => (showProgress = false)} />{/if}

@@ -9,11 +9,12 @@
   import { newPiece } from '../../core/project.ts';
   import { colorToHex } from '../../core/text.ts';
   import { stitchInstr } from '../../core/count.ts';
-  import { ACTIONS, type ActionId, type Instruction, type Round } from '../../core/types.ts';
+  import { ACTIONS, LOOPS, type ActionId, type Instruction, type Loop, type Round } from '../../core/types.ts';
   import { cloneInstructions, duplicateRound, insertRound, makeRound, moveRound, nextNumber, removeRound, renumber } from '../editor.ts';
   import { t, type Key } from '../i18n/index.svelte.ts';
   import Stitch from '../components/Stitch.svelte';
   import Stepper from '../components/Stepper.svelte';
+  import Shortcuts from '../components/Shortcuts.svelte';
   import RoundRow from './RoundRow.svelte';
   import { getPref, setPref } from '../../services/prefs.ts';
   import RoundActions from './RoundActions.svelte';
@@ -90,9 +91,35 @@
   const label = (r: Round) => roundLabel(r, settings.lang, piece?.workType === 'rows');
   const sname = (id: string) => defs.get(id)?.terms[p.terminology].abbr ?? id;
 
+  /** Lado por el que se tejen los siguientes puntos (ambas hebras, solo la trasera o solo la delantera). */
+  let side = $state<Loop>('both');
   function addStitch(id: string) {
-    seq.push(stitchInstr(id, n));
+    seq.push(stitchInstr(id, n, { loop: side }));
     n = 1;
+  }
+  /** Aplica el lado elegido a TODOS los puntos de la vuelta en captura (también dentro de grupos). */
+  function applySide(items: Instruction[]): void {
+    for (const it of items) {
+      if (it.kind === 'group') applySide(it.items);
+      else if (it.kind === 'stitch') it.loop = side;
+    }
+  }
+  function sideAll() { applySide(seq); toast(t('sc.sideAllDone')); }
+  /** Total de la vuelta anterior a la que se está armando: a ese número se busca llegar. */
+  const prevCount = $derived.by(() => {
+    if (!piece) return 0;
+    const i = editing ? piece.rounds.findIndex((r) => r.id === editing) : piece.rounds.length;
+    return i > 0 ? countInstructions(piece.rounds[i - 1]!.instructions, defs).produced : 0;
+  });
+  function startRing(count: number) {
+    if (!piece) return;
+    const pid = piece.id;
+    update((pp) => {
+      const target = pp.pieces.find((x) => x.id === pid)!;
+      target.startType = 'magicRing';
+      if (!target.rounds.length) insertRound(target, makeRound(target, [stitchInstr('sc', count, { placement: 'ring' })]));
+    });
+    navigator.vibrate?.(15);
   }
   function addAction(id: ActionId) {
     seq.push({ kind: 'action', actionId: id });
@@ -260,6 +287,18 @@
         </div>
       {/if}
 
+      <Shortcuts first={piece.rounds.length === 0 && !editing} produced={draftCount.produced} target={expected > 0 ? expected : prevCount}
+        onadd={(items) => { seq = [...seq, ...cloneInstructions(items)]; }} onring={startRing} />
+
+      <div class="sideRow" role="group" aria-label={t('sc.side')}>
+        <span class="muted">{t('sc.side')}</span>
+        <div class="chips">
+          {#each LOOPS as l (l)}<button class:current={side === l} aria-pressed={side === l} onclick={() => (side = l)}>{t(`loop.${l}` as Key)}</button>{/each}
+          <button disabled={!seq.length} onclick={sideAll}>{t('sc.sideAll')}</button>
+        </div>
+        {#if side !== 'both'}<p class="muted">{t('sc.sideHint')}</p>{/if}
+      </div>
+
       <div class="chips" role="tablist">
         {#each cats as c (c)}<button role="tab" aria-selected={category === c} onclick={() => (category = c)}>{t(`scat.${c}` as Key)}</button>{/each}
       </div>
@@ -281,7 +320,7 @@
         {#each seq as it, i (i)}
           {#if it.kind === 'group'}<button class="ghost" onclick={() => ungroup(i)} aria-label={t('r.ungroup')} title={t('r.ungroup')}>⤢</button>{/if}
           <button onclick={() => seq.splice(i, 1)} aria-label="{t('delete')}">
-            {it.kind === 'stitch' ? `${it.count} ${sname(it.stitchId)}` : it.kind === 'action' ? (it.actionId === 'color' ? t('r.changeTo', { name: p.palette.find((c) => c.id === it.colorRef)?.alias ?? '' }) : t(`act.${it.actionId}` as Key)) : `( ${describeInstructions(it.items, opts)} ) ×${it.repeat}`} <Icon name="close" size={18} />
+            {it.kind === 'stitch' ? `${it.count} ${sname(it.stitchId)}${it.loop !== 'both' ? ` · ${t(`loop.${it.loop}` as Key)}` : ''}` : it.kind === 'action' ? (it.actionId === 'color' ? t('r.changeTo', { name: p.palette.find((c) => c.id === it.colorRef)?.alias ?? '' }) : t(`act.${it.actionId}` as Key)) : `( ${describeInstructions(it.items, opts)} ) ×${it.repeat}`} <Icon name="close" size={18} />
           </button>
         {/each}
         {#if seq.length}<button onclick={groupAll}>{t('r.group')}</button>{/if}
