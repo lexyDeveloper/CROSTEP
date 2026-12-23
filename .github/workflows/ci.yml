@@ -3,7 +3,9 @@ on:
   push: { branches: [main] }
   pull_request:
 permissions: { contents: read }
-concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -18,7 +20,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm test:coverage
       - run: pnpm fuzz
-      - run: pnpm licenses
+      - run: pnpm run licenses
       - run: pnpm audit
       - run: pnpm build
       - run: pnpm budgets
